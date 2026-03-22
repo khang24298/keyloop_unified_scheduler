@@ -10,10 +10,7 @@
 
 ## 1. Executive Summary
 
-The Unified Service Scheduler replaces manual booking with a RESTful backend that enforces
-**resource-constrained** appointment booking. A customer requests a service appointment for a
-specific vehicle at a chosen dealership and time. The system checks real-time availability for
-both a **ServiceBay** and a **qualified Technician** before persisting a confirmed Appointment.
+The Unified Service Scheduler replaces manual booking with a RESTful backend that enforces **resource-constrained** appointment booking. A customer requests a service appointment for a specific vehicle at a chosen dealership and time. The system checks real-time availability for both a **ServiceBay** and a **qualified Technician** before persisting a confirmed Appointment.
 
 ### Core Business Rules
 
@@ -347,19 +344,6 @@ database/
 docs/
 └── openapi.yaml
 ```
-
-### What was removed (vs v1.0)
-
-| Removed                            | Why                                                                              |
-| ---------------------------------- | -------------------------------------------------------------------------------- |
-| `Domain/{X}/Repositories/`         | Use Eloquent directly in services for MVP; add repo layer later if needed        |
-| `Domain/{X}/DTOs/`                 | Pass arrays or typed parameters between service methods — simpler to read        |
-| `Domain/{X}/Factories/`            | Use Eloquent `create()` directly; factory pattern can be added per-service later |
-| `Domain/{X}/ValueObjects/`         | Inline the TimeWindow overlap check inside `AvailabilityService`                 |
-| `SchedulingService` (orchestrator) | Each service is self-contained; controller calls the right service directly      |
-| `Infrastructure/` folder           | No premature abstraction — add when truly needed (e.g. switching DB engine)      |
-
----
 
 ## 4. Request Flow (Simplified)
 
@@ -978,7 +962,7 @@ return Appointment::forDealership($dealershipId)
 - Story: Initialize Laravel 13.x project with `Services/Domain/` directory structure
 - Story: Configure MySQL, Redis, Sanctum, and queue driver
 - Story: Setup Docker Compose (app + mysql + redis + swagger-ui)
-- Story: Configure PHPStan, Pint, and Pest
+- Story: Configure Pint, and Pest
 
 **Feature 1.2 — Base Middleware**
 

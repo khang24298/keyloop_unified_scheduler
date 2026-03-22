@@ -161,7 +161,7 @@ Expected response:
 }
 ```
 
-#### 2. Register a Customer
+#### 2. Register a Customer -> I already registerd
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/customers \
@@ -213,22 +213,26 @@ curl -X POST http://localhost:8000/api/v1/customers/{customer_uuid}/vehicles \
 #### 5. Check Available Slots
 
 ```bash
-# Get dealership and service type UUIDs from seed data first
-curl "http://localhost:8000/api/v1/availability/slots?dealership_uuid={dealership_uuid}&service_type_uuid={service_type_uuid}&date=2026-03-25"
+curl "http://localhost:8000/api/v1/availability/slots?dealership_uuid=2148e059-8b5b-48ff-8e77-b32d923d7b5e&service_type_uuid=d5e6661f-efb7-4587-8112-f8acde7e6196&date=2026-03-25"
 ```
+
+Save a `technician_uuid` from the response for the next step!
 
 #### 6. Book an Appointment
 
 ```bash
+# First, register a vehicle (step 4) and save the vehicle_uuid
+# Then use the technician_uuid from the availability check above
+
 curl -X POST http://localhost:8000/api/v1/appointments \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "customer_uuid": "{customer_uuid}",
+    "customer_uuid": "388cef8b-0afe-4397-8dde-de1a84cd5bdc",
     "vehicle_uuid": "{vehicle_uuid}",
-    "service_type_uuid": "{service_type_uuid}",
-    "technician_uuid": "{technician_uuid}",
-    "service_bay_uuid": "{service_bay_uuid}",
+    "service_type_uuid": "d5e6661f-efb7-4587-8112-f8acde7e6196",
+    "technician_uuid": "5f482c61-dda8-473b-8df1-c629657593c7",
+    "service_bay_uuid": "84d6c29a-51c5-44be-881a-a8002ba3986d",
     "scheduled_start_at": "2026-03-25T09:00:00Z",
     "notes": "Regular oil change"
   }'
@@ -319,49 +323,6 @@ This application follows a domain-driven service layer architecture:
 - RFC 7807 Problem Details for all errors
 
 See `.kiro/steering/` for detailed architectural guidelines.
-
-## Monitoring & Debugging
-
-### Laravel Pail - Real-Time Log Viewer
-
-Monitor application logs in real-time with color-coded output:
-
-```bash
-# Start Pail (shows all logs)
-php artisan pail
-
-# Filter by log level
-php artisan pail --filter=error      # Errors only
-php artisan pail --filter=warning    # Warnings and above
-
-# Filter by message content
-php artisan pail --message=appointment   # Appointment-related logs
-php artisan pail --message=cache         # Cache operations
-php artisan pail --message=SQL           # Database queries
-
-# Combined filters
-php artisan pail --filter=error --message=appointment
-```
-
-**Common Use Cases:**
-
-```bash
-# Monitor API requests
-php artisan pail --message=request
-
-# Debug appointment booking
-php artisan pail --message=appointment
-
-# Watch for errors
-php artisan pail --filter=error
-
-# Monitor cache performance
-php artisan pail --message=cache
-```
-
-**Pro Tip:** Run Pail in one terminal while testing in another for live debugging!
-
-See [Laravel Pail Guide](docs/LARAVEL_PAIL_GUIDE.md) for complete documentation.
 
 ## Troubleshooting
 
