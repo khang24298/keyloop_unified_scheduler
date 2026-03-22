@@ -1,0 +1,1745 @@
+openapi: "3.1.0"
+info:
+  title: Keyloop Unified Service Scheduler API
+  version: "1.0.0"
+  description: |
+    RESTful API for the Keyloop Appointment Scheduler — automotive dealership appointment booking with resource-constrained scheduling.
+
+    ## Key Principles
+    - All times in UTC; timezone conversion is client responsibility
+    - UUID-based external identifiers (never expose integer PKs)
+    - RFC 7807 Problem Details for all errors
+    - Bearer token authentication via Laravel Sanctum
+    - Cursor-based pagination on list endpoints
+
+    ## Workflow
+    1. Register customer (POST /customers) with email and password
+    2. Login (POST /login) to obtain Bearer token
+    3. Register vehicle (POST /customers/{uuid}/vehicles)
+    4. Check availability (GET /availability/slots, /availability/technicians, /availability/service-bays)
+    5. Book appointment (POST /appointments) — creates `pending` appointment
+    6. Service advisor or technician confirms appointment (PATCH /appointments/{uuid}/confirm)
+    7. Manage appointment (GET, PATCH /appointments/{uuid})
+  contact:
+    name: Keyloop Engineering
+  license:
+    name: Proprietary
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development
+  - url: https://api.keyloop.io/api/v1
+    description: Production
+
+tags:
+  - name: Health
+    description: System health and readiness checks
+  - name: Authentication
+    description: User authentication and session management
+  - name: Technicians
+    description: Technician registration and management
+  - name: Availability
+    description: Query available slots, technicians, and service bays
+  - name: Customers
+    description: Customer registration and profile management
+  - name: Vehicles
+    description: Vehicle registration and management
+  - name: Appointments
+    description: Appointment booking, retrieval, and lifecycle management
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      summary: Health check
+      description: |
+        Verify that the API and its dependencies (database, cache) are operational.
+        Used by load balancers and monitoring tools.
+      responses:
+        "200":
+          description: All systems operational
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db, cache]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded]
+                    description: Overall system status
+                  db:
+                    type: string
+                    enum: [ok, error]
+                    description: Database connectivity status
+                  cache:
+                    type: string
+                    enum: [ok, error]
+                    description: Redis cache connectivity status
+              example:
+                status: ok
+                db: ok
+                cache: ok
+        "503":
+          description: Service unavailable (DB or cache down)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthDegraded"
+
+  /login:
+    post:
+      operationId: login
+      tags: [Authentication]
+      summary: Login and obtain Bearer token
+      description: |
+        Authenticate with email and password to receive a Bearer token.
+        Use this token in the Authorization header for all protected endpoints.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "customer@example.com"
+                password:
+                  type: string
+                  format: password
+                  example: "password"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [token, user]
+                    properties:
+                      token:
+                        type: string
+                        description: Bearer token for API authentication
+                        example: "1|abc123def456..."
+                      user:
+                        type: object
+                        required: [uuid, name, email, role]
+                        properties:
+                          uuid:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          email:
+                            type: string
+                            format: email
+                          role:
+                            type: string
+                            enum: [customer, service_advisor, technician]
+              example:
+                data:
+                  token: "1|abc123def456ghi789jkl012mno345pqr678stu901vwx234yz"
+                  user:
+                    uuid: "550e8400-e29b-41d4-a716-446655440000"
+                    name: "John Doe"
+                    email: "john.doe@example.com"
+                    role: "customer"
+        "422":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                type: "https://api.keyloop.com/errors/validation"
+                title: "Validation Error"
+                status: 422
+                detail: "The given data was invalid."
+                errors:
+                  email: ["The provided credentials are incorrect."]
+
+  /logout:
+    post:
+      operationId: logout
+      tags: [Authentication]
+      summary: Logout and revoke current token
+      description: |
+        Revoke the current Bearer token. The user will need to login again to access protected endpoints.
+        Note: This only revokes the current token. If the user has multiple active tokens, those remain valid.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: "Logged out successfully"
+        "401":
+          description: Unauthenticated (invalid or missing token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+
+  /me:
+    get:
+      operationId: getCurrentUser
+      tags: [Authentication]
+      summary: Get current authenticated user
+      description: |
+        Retrieve information about the currently authenticated user.
+        Useful for verifying token validity and getting user details.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current user information
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [uuid, name, email, role]
+                    properties:
+                      uuid:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+                      role:
+                        type: string
+                        enum: [customer, service_advisor, technician]
+              example:
+                data:
+                  uuid: "550e8400-e29b-41d4-a716-446655440000"
+                  name: "John Doe"
+                  email: "john.doe@example.com"
+                  role: "customer"
+        "401":
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+
+  /customers:
+    post:
+      operationId: registerCustomer
+      tags: [Customers]
+      summary: Register a new customer
+      description: |
+        Create a new customer account with login credentials.
+        This creates both a Customer profile and a User account for authentication.
+        Email must be unique. After registration, use the same email/password to login.
+        No authentication required for registration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [
+                  first_name,
+                  last_name,
+                  email,
+                  phone,
+                  password,
+                  password_confirmation,
+                ]
+              properties:
+                first_name:
+                  type: string
+                  maxLength: 100
+                  example: "John"
+                last_name:
+                  type: string
+                  maxLength: 100
+                  example: "Doe"
+                email:
+                  type: string
+                  format: email
+                  example: "john.doe@example.com"
+                phone:
+                  type: string
+                  example: "+1-555-0123"
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: Password for login (minimum 8 characters)
+                  example: "securepassword123"
+                password_confirmation:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: Password confirmation (must match password)
+                  example: "securepassword123"
+            example:
+              first_name: "John"
+              last_name: "Doe"
+              email: "john.doe@example.com"
+              phone: "+1-555-0123"
+              password: "securepassword123"
+              password_confirmation: "securepassword123"
+      responses:
+        "201":
+          description: Customer created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResource"
+              example:
+                data:
+                  uuid: "550e8400-e29b-41d4-a716-446655440000"
+                  first_name: "John"
+                  last_name: "Doe"
+                  email: "john.doe@example.com"
+                  phone: "+1-555-0123"
+                  created_at: "2025-06-15T10:30:00Z"
+                  updated_at: "2025-06-15T10:30:00Z"
+        "422":
+          description: Validation error (e.g., duplicate email, password mismatch, invalid format)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                duplicate_email:
+                  summary: Duplicate email
+                  value:
+                    type: "https://api.keyloop.com/errors/validation"
+                    title: "Validation Error"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      email: ["The email has already been taken."]
+                password_mismatch:
+                  summary: Password confirmation mismatch
+                  value:
+                    type: "https://api.keyloop.com/errors/validation"
+                    title: "Validation Error"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      password:
+                        ["The password field confirmation does not match."]
+                password_too_short:
+                  summary: Password too short
+                  value:
+                    type: "https://api.keyloop.com/errors/validation"
+                    title: "Validation Error"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      password:
+                        ["The password field must be at least 8 characters."]
+
+  /customers/{uuid}:
+    get:
+      operationId: getCustomer
+      tags: [Customers]
+      summary: Get customer profile
+      description: |
+        Retrieve a customer's profile information.
+        Customers can only access their own profile; service advisors can access any.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        "200":
+          description: Customer profile retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden (customer accessing another customer's profile)
+        "404":
+          description: Customer not found
+
+    patch:
+      operationId: updateCustomer
+      tags: [Customers]
+      summary: Update customer profile
+      description: |
+        Update customer contact information.
+        Email is not updatable. Customers can only update their own profile.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                  maxLength: 100
+                last_name:
+                  type: string
+                  maxLength: 100
+                phone:
+                  type: string
+      responses:
+        "200":
+          description: Customer updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden
+        "404":
+          description: Customer not found
+        "422":
+          description: Validation error
+
+  /customers/{uuid}/vehicles:
+    post:
+      operationId: registerVehicle
+      tags: [Vehicles]
+      summary: Register a vehicle for a customer
+      description: |
+        Add a new vehicle to a customer's profile.
+        VIN must be exactly 17 alphanumeric characters and will be stored in uppercase.
+        Customers can only add vehicles to their own profile.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Customer UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vin, make, model, year]
+              properties:
+                vin:
+                  type: string
+                  minLength: 17
+                  maxLength: 17
+                  pattern: "^[A-Z0-9]{17}$"
+                  example: "1HGBH41JXMN109186"
+                make:
+                  type: string
+                  maxLength: 50
+                  example: "Honda"
+                model:
+                  type: string
+                  maxLength: 50
+                  example: "Civic"
+                year:
+                  type: integer
+                  minimum: 1900
+                  maximum: 2030
+                  example: 2022
+                license_plate:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                  example: "ABC-1234"
+      responses:
+        "201":
+          description: Vehicle registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden (adding to another customer's profile)
+        "404":
+          description: Customer not found
+        "422":
+          description: Validation error (e.g., duplicate VIN, invalid format)
+
+    get:
+      operationId: listCustomerVehicles
+      tags: [Vehicles]
+      summary: List customer's vehicles
+      description: |
+        Retrieve all vehicles registered for a customer.
+        Sorted by year (newest first).
+        Customers can only list their own vehicles.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Customer UUID
+      responses:
+        "200":
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VehicleResource"
+              example:
+                data:
+                  - uuid: "660e8400-e29b-41d4-a716-446655440001"
+                    vin: "1HGBH41JXMN109186"
+                    make: "Honda"
+                    model: "Civic"
+                    year: 2022
+                    license_plate: "ABC-1234"
+                    created_at: "2025-06-01T10:00:00Z"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden
+        "404":
+          description: Customer not found
+
+  /availability/slots:
+    get:
+      operationId: getAvailableSlots
+      tags: [Availability]
+      summary: Get available appointment slots
+      description: |
+        Query available 30-minute time slots for a given date, dealership, and service type.
+        Returns slots from 08:00–18:00 UTC where at least one service bay and one qualified technician are free.
+        Results are cached for 60 seconds.
+        No authentication required.
+      parameters:
+        - name: dealership_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Dealership UUID
+        - name: service_type_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Service type UUID
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          description: Date in YYYY-MM-DD format (UTC)
+          example: "2025-06-15"
+      responses:
+        "200":
+          description: Available slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AvailabilitySlot"
+              example:
+                data:
+                  - slot_start: "2025-06-15T08:00:00Z"
+                    slot_end: "2025-06-15T09:00:00Z"
+                    available_technicians_count: 3
+                    available_bays_count: 2
+                  - slot_start: "2025-06-15T08:30:00Z"
+                    slot_end: "2025-06-15T09:30:00Z"
+                    available_technicians_count: 2
+                    available_bays_count: 3
+        "422":
+          description: Validation error (missing params, invalid date format)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+
+  /availability/technicians:
+    get:
+      operationId: getAvailableTechnicians
+      tags: [Availability]
+      summary: Get available technicians
+      description: |
+        Query qualified technicians available for a given time window and service type.
+        Returns only active technicians with the required specialization.
+        Technicians with conflicting appointments are excluded.
+        No authentication required.
+      parameters:
+        - name: dealership_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Dealership UUID
+        - name: service_type_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Service type UUID (technician must be specialized)
+        - name: start_at
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+          description: Appointment start time (UTC)
+          example: "2025-06-15T08:00:00Z"
+        - name: end_at
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+          description: Appointment end time (UTC)
+          example: "2025-06-15T09:00:00Z"
+      responses:
+        "200":
+          description: Available technicians
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TechnicianAvailability"
+              example:
+                data:
+                  - uuid: "770e8400-e29b-41d4-a716-446655440002"
+                    full_name: "John Smith"
+                    specializations:
+                      - uuid: "880e8400-e29b-41d4-a716-446655440003"
+                        name: "Oil Change"
+                      - uuid: "880e8400-e29b-41d4-a716-446655440004"
+                        name: "Brake Service"
+        "422":
+          description: Validation error
+
+  /availability/service-bays:
+    get:
+      operationId: getAvailableServiceBays
+      tags: [Availability]
+      summary: Get available service bays
+      description: |
+        Query available service bays for a given time window.
+        Returns only active bays at the specified dealership.
+        Bays with conflicting appointments are excluded.
+        No authentication required.
+      parameters:
+        - name: dealership_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Dealership UUID
+        - name: start_at
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+          description: Appointment start time (UTC)
+          example: "2025-06-15T08:00:00Z"
+        - name: end_at
+          in: query
+          required: true
+          schema: { type: string, format: date-time }
+          description: Appointment end time (UTC)
+          example: "2025-06-15T09:00:00Z"
+      responses:
+        "200":
+          description: Available service bays
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ServiceBayAvailability"
+              example:
+                data:
+                  - uuid: "990e8400-e29b-41d4-a716-446655440005"
+                    name: "Bay 1"
+                    bay_type: "general"
+                  - uuid: "990e8400-e29b-41d4-a716-446655440006"
+                    name: "Bay 2"
+                    bay_type: "general"
+        "422":
+          description: Validation error
+
+  /appointments:
+    post:
+      operationId: bookAppointment
+      tags: [Appointments]
+      summary: Book an appointment
+      description: |
+        Create a pending appointment that requires confirmation by service advisor or assigned technician.
+        The server re-validates bay and technician availability inside a database transaction with
+        pessimistic locking. If availability changes between the client's availability check and this
+        request, a 409 conflict is returned.
+
+        The scheduled_end_at is computed server-side based on the service type's estimated duration.
+        Any client-provided end time is ignored.
+
+        The appointment starts with status `pending` and must be confirmed via PATCH /appointments/{uuid}/confirm
+        before work can begin.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [
+                  customer_uuid,
+                  vehicle_uuid,
+                  service_type_uuid,
+                  technician_uuid,
+                  service_bay_uuid,
+                  scheduled_start_at,
+                ]
+              properties:
+                customer_uuid:
+                  type: string
+                  format: uuid
+                  description: Customer UUID (must match authenticated user for customer role)
+                vehicle_uuid:
+                  type: string
+                  format: uuid
+                  description: Vehicle UUID (must belong to the customer)
+                service_type_uuid:
+                  type: string
+                  format: uuid
+                  description: Service type UUID
+                technician_uuid:
+                  type: string
+                  format: uuid
+                  description: Technician UUID (must be qualified for the service type)
+                service_bay_uuid:
+                  type: string
+                  format: uuid
+                  description: Service bay UUID (dealership is derived from this)
+                scheduled_start_at:
+                  type: string
+                  format: date-time
+                  description: Appointment start time (UTC). End time is computed server-side.
+                  example: "2026-04-01T09:00:00Z"
+                notes:
+                  type: string
+                  nullable: true
+                  maxLength: 1000
+      responses:
+        "201":
+          description: Appointment confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden (customer accessing another customer's appointment)
+        "404":
+          description: Not found (customer, vehicle, service type, technician, bay, or dealership)
+        "409":
+          description: Conflict (slot no longer available)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlotUnavailableError"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+
+    get:
+      operationId: listAppointments
+      tags: [Appointments]
+      summary: List appointments
+      description: |
+        Retrieve a list of appointments with optional filtering.
+        Customers see only their own appointments; service advisors see all.
+        Results are ordered by scheduled_start_at (newest first).
+        Cursor-based pagination.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: customer_uuid
+          in: query
+          schema: { type: string, format: uuid }
+          description: Filter by customer UUID (service advisors only)
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, in_progress, completed, cancelled]
+          description: Filter by appointment status
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+          description: Filter appointments from this date (inclusive, UTC)
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+          description: Filter appointments until this date (inclusive, UTC)
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          description: Results per page
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: Pagination cursor from previous response
+      responses:
+        "200":
+          description: List of appointments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppointmentResource"
+                  meta:
+                    type: object
+                    required: [next_cursor, prev_cursor]
+                    properties:
+                      next_cursor:
+                        type: string
+                        nullable: true
+                        description: Cursor for next page (null if no more results)
+                      prev_cursor:
+                        type: string
+                        nullable: true
+                        description: Cursor for previous page (null if on first page)
+        "401":
+          description: Unauthenticated
+
+  /appointments/{uuid}:
+    get:
+      operationId: getAppointment
+      tags: [Appointments]
+      summary: Get appointment details
+      description: |
+        Retrieve a single appointment with all nested resources.
+        Customers can only view their own appointments; service advisors can view any.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Appointment UUID
+      responses:
+        "200":
+          description: Appointment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden
+        "404":
+          description: Appointment not found
+
+    patch:
+      operationId: updateAppointment
+      tags: [Appointments]
+      summary: Update appointment (reserved for future use)
+      description: |
+        Currently not implemented. Use /cancel and /reschedule endpoints instead.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "405":
+          description: Method not allowed
+
+  /appointments/{uuid}/cancel:
+    patch:
+      operationId: cancelAppointment
+      tags: [Appointments]
+      summary: Cancel an appointment
+      description: |
+        Cancel a confirmed or pending appointment and free up the slot.
+        Cannot cancel completed or already-cancelled appointments.
+        Customers can only cancel their own appointments; service advisors can cancel any.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Appointment UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Reason for cancellation
+      responses:
+        "200":
+          description: Appointment cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden
+        "404":
+          description: Appointment not found
+        "422":
+          description: Validation error (e.g., cannot cancel completed appointment)
+
+  /appointments/{uuid}/reschedule:
+    patch:
+      operationId: rescheduleAppointment
+      tags: [Appointments]
+      summary: Reschedule an appointment
+      description: |
+        Move an appointment to a different time, technician, or service bay.
+        Performs full re-availability check. If the new slot is no longer available, returns 409.
+        Cannot reschedule completed or cancelled appointments.
+        Customers can only reschedule their own appointments; service advisors can reschedule any.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Appointment UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [technician_uuid, service_bay_uuid, scheduled_start_at]
+              properties:
+                technician_uuid:
+                  type: string
+                  format: uuid
+                  description: New technician UUID
+                service_bay_uuid:
+                  type: string
+                  format: uuid
+                  description: New service bay UUID
+                scheduled_start_at:
+                  type: string
+                  format: date-time
+                  description: New start time (UTC)
+      responses:
+        "200":
+          description: Appointment rescheduled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResource"
+        "401":
+          description: Unauthenticated
+        "403":
+          description: Forbidden
+        "404":
+          description: Appointment not found
+        "409":
+          description: Conflict (new slot no longer available)
+        "422":
+          description: Validation error
+
+  /appointments/{uuid}/confirm:
+    patch:
+      operationId: confirmAppointment
+      tags: [Appointments]
+      summary: Confirm an appointment
+      description: |
+        Confirm a pending appointment, changing its status from `pending` to `confirmed`.
+        Only service advisors and the assigned technician can confirm appointments.
+        Customers cannot confirm their own appointments.
+        Cannot confirm appointments that are not in `pending` state.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          description: Appointment UUID
+      responses:
+        "200":
+          description: Appointment confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResource"
+              example:
+                data:
+                  uuid: "aa0e8400-e29b-41d4-a716-446655440007"
+                  status: "confirmed"
+                  scheduled_start_at: "2026-04-01T09:00:00Z"
+                  scheduled_end_at: "2026-04-01T10:00:00Z"
+                  notes: "Customer requested early morning slot"
+                  customer:
+                    uuid: "550e8400-e29b-41d4-a716-446655440000"
+                    first_name: "John"
+                    last_name: "Doe"
+                    email: "john.doe@example.com"
+                    phone: "+1-555-0123"
+                    created_at: "2025-06-15T10:30:00Z"
+                    updated_at: "2025-06-15T10:30:00Z"
+                  vehicle:
+                    uuid: "660e8400-e29b-41d4-a716-446655440001"
+                    vin: "1HGBH41JXMN109186"
+                    make: "Honda"
+                    model: "Civic"
+                    year: 2022
+                    license_plate: "ABC-1234"
+                    created_at: "2025-06-01T10:00:00Z"
+                    updated_at: "2025-06-01T10:00:00Z"
+                  technician:
+                    uuid: "770e8400-e29b-41d4-a716-446655440002"
+                    full_name: "John Smith"
+                  service_bay:
+                    uuid: "990e8400-e29b-41d4-a716-446655440005"
+                    name: "Bay 1"
+                  service_type:
+                    uuid: "880e8400-e29b-41d4-a716-446655440003"
+                    name: "Oil Change"
+                    duration_minutes: 60
+                  created_at: "2026-03-22T08:00:00Z"
+        "401":
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+        "403":
+          description: Forbidden (customer role or technician not assigned to this appointment)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForbiddenError"
+              example:
+                type: "https://api.keyloop.com/errors/forbidden"
+                title: "Forbidden"
+                status: 403
+                detail: "Only service advisors and the assigned technician can confirm appointments."
+        "404":
+          description: Appointment not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [type, title, status, detail]
+                properties:
+                  type:
+                    type: string
+                    example: "https://api.keyloop.com/errors/not-found"
+                  title:
+                    type: string
+                    example: "Not Found"
+                  status:
+                    type: integer
+                    example: 404
+                  detail:
+                    type: string
+                    example: "Appointment not found."
+        "422":
+          description: Validation error (appointment not in pending state)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                type: "https://keyloop.io/errors/validation-failed"
+                title: "Validation Failed"
+                status: 422
+                detail: "The appointment cannot be confirmed."
+                errors:
+                  status:
+                    ["Appointment must be in pending state to be confirmed."]
+
+  /technicians:
+    post:
+      operationId: registerTechnician
+      tags: [Technicians]
+      summary: Register a new technician
+      description: |
+        Create a new technician account with login credentials and specializations.
+        This creates both a Technician profile and a User account for authentication.
+        Email must be unique. Only service advisors can register technicians.
+        The technician will be assigned to the specified dealership and must have at least one specialization.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                [name, email, password, dealership_uuid, specialization_uuids]
+              properties:
+                name:
+                  type: string
+                  description: Full name of the technician
+                  example: "John Smith"
+                email:
+                  type: string
+                  format: email
+                  description: Email address for login (must be unique)
+                  example: "john.smith@dealership.com"
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: Password for login (minimum 8 characters)
+                  example: "securepassword123"
+                dealership_uuid:
+                  type: string
+                  format: uuid
+                  description: UUID of the dealership where the technician will work
+                  example: "dd0e8400-e29b-41d4-a716-446655440010"
+                specialization_uuids:
+                  type: array
+                  description: Array of service type UUIDs the technician is qualified to perform (minimum 1)
+                  minItems: 1
+                  items:
+                    type: string
+                    format: uuid
+                  example:
+                    [
+                      "880e8400-e29b-41d4-a716-446655440003",
+                      "880e8400-e29b-41d4-a716-446655440004",
+                    ]
+            example:
+              name: "John Smith"
+              email: "john.smith@dealership.com"
+              password: "securepassword123"
+              dealership_uuid: "dd0e8400-e29b-41d4-a716-446655440010"
+              specialization_uuids:
+                [
+                  "880e8400-e29b-41d4-a716-446655440003",
+                  "880e8400-e29b-41d4-a716-446655440004",
+                ]
+      responses:
+        "201":
+          description: Technician registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TechnicianResource"
+              example:
+                data:
+                  uuid: "770e8400-e29b-41d4-a716-446655440002"
+                  first_name: "John"
+                  last_name: "Smith"
+                  email: "john.smith@dealership.com"
+                  phone: null
+                  dealership:
+                    uuid: "dd0e8400-e29b-41d4-a716-446655440010"
+                    name: "Downtown Dealership"
+                  specializations:
+                    - uuid: "880e8400-e29b-41d4-a716-446655440003"
+                      name: "Oil Change"
+                    - uuid: "880e8400-e29b-41d4-a716-446655440004"
+                      name: "Brake Service"
+                  status: "active"
+                  created_at: "2026-03-22T10:00:00Z"
+                  updated_at: "2026-03-22T10:00:00Z"
+        "401":
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+        "403":
+          description: Forbidden (non-service_advisor role)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForbiddenError"
+              example:
+                type: "https://api.keyloop.com/errors/forbidden"
+                title: "Forbidden"
+                status: 403
+                detail: "Only service advisors can register technicians."
+        "422":
+          description: Validation error (duplicate email, invalid UUIDs, missing fields)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                duplicate_email:
+                  summary: Duplicate email
+                  value:
+                    type: "https://keyloop.io/errors/validation-failed"
+                    title: "Validation Failed"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      email: ["The email has already been taken."]
+                invalid_dealership:
+                  summary: Invalid dealership UUID
+                  value:
+                    type: "https://keyloop.io/errors/validation-failed"
+                    title: "Validation Failed"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      dealership_uuid:
+                        ["The selected dealership uuid is invalid."]
+                invalid_specializations:
+                  summary: Invalid specialization UUIDs
+                  value:
+                    type: "https://keyloop.io/errors/validation-failed"
+                    title: "Validation Failed"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      specialization_uuids:
+                        ["One or more specialization UUIDs are invalid."]
+                missing_specializations:
+                  summary: No specializations provided
+                  value:
+                    type: "https://keyloop.io/errors/validation-failed"
+                    title: "Validation Failed"
+                    status: 422
+                    detail: "The given data was invalid."
+                    errors:
+                      specialization_uuids:
+                        [
+                          "The specialization uuids field must have at least 1 items.",
+                        ]
+
+  /appointments/pending:
+    get:
+      operationId: listPendingAppointments
+      tags: [Appointments]
+      summary: List pending appointments
+      description: |
+        Retrieve a cursor-paginated list of appointments with status `pending`.
+        Service advisors see all pending appointments for the specified dealership.
+        Technicians see only pending appointments assigned to them.
+        Customer role cannot access this endpoint.
+        Results are ordered by scheduled_start_at (oldest first).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: dealership_uuid
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          description: Dealership UUID to filter pending appointments
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: Pagination cursor from previous response
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 15 }
+          description: Results per page (max 50)
+      responses:
+        "200":
+          description: List of pending appointments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AppointmentResource"
+                  meta:
+                    type: object
+                    required: [next_cursor, prev_cursor]
+                    properties:
+                      next_cursor:
+                        type: string
+                        nullable: true
+                        description: Cursor for next page (null if no more results)
+                      prev_cursor:
+                        type: string
+                        nullable: true
+                        description: Cursor for previous page (null if on first page)
+              example:
+                data:
+                  - uuid: "aa0e8400-e29b-41d4-a716-446655440007"
+                    status: "pending"
+                    scheduled_start_at: "2026-04-01T09:00:00Z"
+                    scheduled_end_at: "2026-04-01T10:00:00Z"
+                    notes: "Customer requested early morning slot"
+                    customer:
+                      uuid: "550e8400-e29b-41d4-a716-446655440000"
+                      first_name: "John"
+                      last_name: "Doe"
+                      email: "john.doe@example.com"
+                      phone: "+1-555-0123"
+                      created_at: "2025-06-15T10:30:00Z"
+                      updated_at: "2025-06-15T10:30:00Z"
+                    vehicle:
+                      uuid: "660e8400-e29b-41d4-a716-446655440001"
+                      vin: "1HGBH41JXMN109186"
+                      make: "Honda"
+                      model: "Civic"
+                      year: 2022
+                      license_plate: "ABC-1234"
+                      created_at: "2025-06-01T10:00:00Z"
+                      updated_at: "2025-06-01T10:00:00Z"
+                    technician:
+                      uuid: "770e8400-e29b-41d4-a716-446655440002"
+                      full_name: "John Smith"
+                    service_bay:
+                      uuid: "990e8400-e29b-41d4-a716-446655440005"
+                      name: "Bay 1"
+                    service_type:
+                      uuid: "880e8400-e29b-41d4-a716-446655440003"
+                      name: "Oil Change"
+                      duration_minutes: 60
+                    created_at: "2026-03-22T08:00:00Z"
+                meta:
+                  next_cursor: "eyJpZCI6MTAsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
+                  prev_cursor: null
+        "401":
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedError"
+        "403":
+          description: Forbidden (customer role cannot access)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForbiddenError"
+              example:
+                type: "https://api.keyloop.com/errors/forbidden"
+                title: "Forbidden"
+                status: 403
+                detail: "Customer role cannot access pending appointments list."
+        "422":
+          description: Validation error (missing or invalid dealership_uuid)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                type: "https://keyloop.io/errors/validation-failed"
+                title: "Validation Failed"
+                status: 422
+                detail: "The given data was invalid."
+                errors:
+                  dealership_uuid: ["The dealership uuid field is required."]
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Laravel Sanctum bearer token. Obtain by registering a customer or via admin token creation.
+        Include in Authorization header: `Authorization: Bearer {token}`
+
+  schemas:
+    CustomerResource:
+      type: object
+      required: [uuid, first_name, last_name, email, phone, created_at]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          description: Unique customer identifier
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    VehicleResource:
+      type: object
+      required: [uuid, vin, make, model, year, created_at]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        vin:
+          type: string
+          description: Vehicle Identification Number (17 chars, uppercase)
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        license_plate:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AvailabilitySlot:
+      type: object
+      required:
+        [
+          slot_start,
+          slot_end,
+          available_technicians_count,
+          available_bays_count,
+        ]
+      properties:
+        slot_start:
+          type: string
+          format: date-time
+          description: Slot start time (UTC)
+        slot_end:
+          type: string
+          format: date-time
+          description: Slot end time (UTC)
+        available_technicians_count:
+          type: integer
+          description: Number of qualified technicians available
+        available_bays_count:
+          type: integer
+          description: Number of service bays available
+
+    TechnicianAvailability:
+      type: object
+      required: [uuid, full_name, specializations]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        specializations:
+          type: array
+          items:
+            type: object
+            required: [uuid, name]
+            properties:
+              uuid:
+                type: string
+                format: uuid
+              name:
+                type: string
+
+    ServiceBayAvailability:
+      type: object
+      required: [uuid, name, bay_type]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        bay_type:
+          type: string
+          description: Bay type (e.g., general, electric, bodywork)
+
+    AppointmentResource:
+      type: object
+      required:
+        [
+          uuid,
+          status,
+          scheduled_start_at,
+          scheduled_end_at,
+          customer,
+          vehicle,
+          technician,
+          service_bay,
+          service_type,
+          created_at,
+        ]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, confirmed, in_progress, completed, cancelled]
+        scheduled_start_at:
+          type: string
+          format: date-time
+          description: Appointment start time (UTC)
+        scheduled_end_at:
+          type: string
+          format: date-time
+          description: Appointment end time (UTC, computed server-side from service duration)
+        notes:
+          type: string
+          nullable: true
+        customer:
+          $ref: "#/components/schemas/CustomerResource"
+        vehicle:
+          $ref: "#/components/schemas/VehicleResource"
+        technician:
+          type: object
+          required: [uuid, full_name]
+          properties:
+            uuid:
+              type: string
+              format: uuid
+            full_name:
+              type: string
+        service_bay:
+          type: object
+          required: [uuid, name]
+          properties:
+            uuid:
+              type: string
+              format: uuid
+            name:
+              type: string
+        service_type:
+          type: object
+          required: [uuid, name, duration_minutes]
+          properties:
+            uuid:
+              type: string
+              format: uuid
+            name:
+              type: string
+            duration_minutes:
+              type: integer
+              description: Estimated service duration in minutes
+        created_at:
+          type: string
+          format: date-time
+
+    ValidationError:
+      type: object
+      required: [type, title, status, detail, errors]
+      properties:
+        type:
+          type: string
+          example: "https://keyloop.io/errors/validation-failed"
+        title:
+          type: string
+          example: "Validation Failed"
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: "The given data was invalid."
+        errors:
+          type: object
+          description: Field-level validation errors
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email: ["The email field is required."]
+            phone: ["The phone must be a valid phone number."]
+
+    SlotUnavailableError:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          example: "https://keyloop.io/errors/slot-unavailable"
+        title:
+          type: string
+          example: "Slot Unavailable"
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: "The requested time slot is no longer available. Please check availability again."
+
+    HealthDegraded:
+      type: object
+      required: [status, db, cache]
+      properties:
+        status:
+          type: string
+          enum: [degraded]
+        db:
+          type: string
+          enum: [ok, error]
+        cache:
+          type: string
+          enum: [ok, error]
+
+    UnauthorizedError:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          example: "https://api.keyloop.com/errors/unauthorized"
+        title:
+          type: string
+          example: "Unauthorized"
+        status:
+          type: integer
+          example: 401
+        detail:
+          type: string
+          example: "Authentication is required to access this resource."
+
+    ForbiddenError:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          example: "https://api.keyloop.com/errors/forbidden"
+        title:
+          type: string
+          example: "Forbidden"
+        status:
+          type: integer
+          example: 403
+        detail:
+          type: string
+          example: "You do not have permission to access this resource."
+
+    TechnicianResource:
+      type: object
+      required:
+        [
+          uuid,
+          first_name,
+          last_name,
+          email,
+          phone,
+          dealership,
+          specializations,
+          status,
+          created_at,
+        ]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          description: Unique technician identifier
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        dealership:
+          type: object
+          required: [uuid, name]
+          properties:
+            uuid:
+              type: string
+              format: uuid
+            name:
+              type: string
+        specializations:
+          type: array
+          description: Service types the technician is qualified to perform
+          items:
+            type: object
+            required: [uuid, name]
+            properties:
+              uuid:
+                type: string
+                format: uuid
+              name:
+                type: string
+        status:
+          type: string
+          enum: [active, inactive]
+          description: Technician employment status
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time

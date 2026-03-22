@@ -14,8 +14,8 @@ class RoleMiddleware
 
         if (! $user || ! in_array($user->role, $roles)) {
             return response()->json([
-                'type'   => 'https://api.keyloop.com/errors/forbidden',
-                'title'  => 'Forbidden',
+                'type' => 'https://api.keyloop.com/errors/forbidden',
+                'title' => 'Forbidden',
                 'status' => 403,
                 'detail' => 'You do not have permission to access this resource.',
             ], 403);

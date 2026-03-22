@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -15,7 +16,7 @@ class UserFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      *
-     * @var class-string<\Illuminate\Database\Eloquent\Model>
+     * @var class-string<Model>
      */
     protected $model = User::class;
 
@@ -32,7 +33,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         $faker = \Faker\Factory::create();
-        
+
         return [
             'name' => $faker->name(),
             'email' => $faker->unique()->safeEmail(),
@@ -60,6 +61,16 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'service_advisor',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a technician.
+     */
+    public function technician(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'technician',
         ]);
     }
 

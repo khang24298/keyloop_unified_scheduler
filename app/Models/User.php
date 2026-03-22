@@ -7,10 +7,11 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
@@ -46,9 +47,6 @@ class User extends Authenticatable
 
     /**
      * Check if user has a specific role
-     *
-     * @param string $role
-     * @return bool
      */
     public function hasRole(string $role): bool
     {
@@ -57,8 +55,6 @@ class User extends Authenticatable
 
     /**
      * Check if user is a customer
-     *
-     * @return bool
      */
     public function isCustomer(): bool
     {
@@ -67,11 +63,33 @@ class User extends Authenticatable
 
     /**
      * Check if user is a service advisor
-     *
-     * @return bool
      */
     public function isServiceAdvisor(): bool
     {
         return $this->role === 'service_advisor';
+    }
+
+    /**
+     * Check if user is a technician
+     */
+    public function isTechnician(): bool
+    {
+        return $this->role === 'technician';
+    }
+
+    /**
+     * Get the customer profile associated with this user.
+     */
+    public function customer(): HasOne
+    {
+        return $this->hasOne(Customer::class);
+    }
+
+    /**
+     * Get the technician profile associated with this user.
+     */
+    public function technician(): HasOne
+    {
+        return $this->hasOne(Technician::class);
     }
 }

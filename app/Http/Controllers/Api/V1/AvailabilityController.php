@@ -3,55 +3,112 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\Availability\GetServiceBaysRequest;
+use App\Http\Requests\Availability\GetSlotsRequest;
+use App\Http\Requests\Availability\GetTechniciansRequest;
+use App\Http\Resources\ServiceBayAvailabilityResource;
+use App\Http\Resources\TechnicianAvailabilityResource;
+use App\Services\Domain\Scheduling\AvailabilityService;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 
 class AvailabilityController extends Controller
 {
-    public function slots(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'date' => 'required|date|after_or_equal:today',
-            'service_bay_id' => 'required|integer',
-        ]);
+    public function __construct(
+        private readonly AvailabilityService $availabilityService
+    ) {}
 
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
+    public function slots(GetSlotsRequest $request): JsonResponse
+    {
+        try {
+            $validated = $request->validated();
+
+            $slots = $this->availabilityService->getSlots(
+                $validated['dealership_uuid'],
+                $validated['service_type_uuid'],
+                $validated['date']
+            );
+
+            return response()->json([
+                'data' => $slots,
+                'meta' => [
+                    'dealership_uuid' => $validated['dealership_uuid'],
+                    'service_type_uuid' => $validated['service_type_uuid'],
+                    'date' => $validated['date'],
+                    'cached' => true,
+                    'ttl_seconds' => 60,
+                ],
+            ]);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'type' => 'https://tools.ietf.org/html/rfc7231#section-6.5.4',
+                'title' => 'Not Found',
+                'status' => 404,
+                'detail' => 'Service type not found.',
+            ], 404);
         }
-
-        // Mock response - replace with actual logic
-        return response()->json([
-            'date' => $request->date,
-            'service_bay_id' => $request->service_bay_id,
-            'slots' => [
-                ['time' => '09:00', 'available' => true],
-                ['time' => '10:00', 'available' => true],
-                ['time' => '11:00', 'available' => false],
-                ['time' => '14:00', 'available' => true],
-                ['time' => '15:00', 'available' => true],
-            ]
-        ]);
     }
 
-    public function technicians(Request $request)
+    public function technicians(GetTechniciansRequest $request): JsonResponse
     {
-        // Mock response
-        return response()->json([
-            'technicians' => [
-                ['id' => 1, 'name' => 'John Doe', 'specialization' => 'Engine'],
-                ['id' => 2, 'name' => 'Jane Smith', 'specialization' => 'Electrical'],
-            ]
-        ]);
+        try {
+            $validated = $request->validated();
+
+            $technicians = $this->availabilityService->getAvailableTechnicians(
+                $validated['dealership_uuid'],
+                $validated['service_type_uuid'],
+                Carbon::parse($validated['start_at']),
+                Carbon::parse($validated['end_at'])
+            );
+
+            return response()->json([
+                'data' => TechnicianAvailabilityResource::collection($technicians),
+                'meta' => [
+                    'dealership_uuid' => $validated['dealership_uuid'],
+                    'service_type_uuid' => $validated['service_type_uuid'],
+                    'start_at' => $validated['start_at'],
+                    'end_at' => $validated['end_at'],
+                    'count' => $technicians->count(),
+                ],
+            ]);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'type' => 'https://tools.ietf.org/html/rfc7231#section-6.5.4',
+                'title' => 'Not Found',
+                'status' => 404,
+                'detail' => 'Dealership or service type not found.',
+            ], 404);
+        }
     }
 
-    public function serviceBays(Request $request)
+    public function serviceBays(GetServiceBaysRequest $request): JsonResponse
     {
-        // Mock response
-        return response()->json([
-            'service_bays' => [
-                ['id' => 1, 'name' => 'Bay 1', 'type' => 'General'],
-                ['id' => 2, 'name' => 'Bay 2', 'type' => 'Diagnostic'],
-            ]
-        ]);
+        try {
+            $validated = $request->validated();
+
+            $serviceBays = $this->availabilityService->getAvailableBays(
+                $validated['dealership_uuid'],
+                Carbon::parse($validated['start_at']),
+                Carbon::parse($validated['end_at'])
+            );
+
+            return response()->json([
+                'data' => ServiceBayAvailabilityResource::collection($serviceBays),
+                'meta' => [
+                    'dealership_uuid' => $validated['dealership_uuid'],
+                    'start_at' => $validated['start_at'],
+                    'end_at' => $validated['end_at'],
+                    'count' => $serviceBays->count(),
+                ],
+            ]);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'type' => 'https://tools.ietf.org/html/rfc7231#section-6.5.4',
+                'title' => 'Not Found',
+                'status' => 404,
+                'detail' => 'Dealership not found.',
+            ], 404);
+        }
     }
 }

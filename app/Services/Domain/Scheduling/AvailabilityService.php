@@ -3,10 +3,10 @@
 namespace App\Services\Domain\Scheduling;
 
 use App\Models\Appointment;
-use App\Models\Dealership;
 use App\Models\ServiceBay;
 use App\Models\ServiceType;
 use App\Models\Technician;
+use App\Enums\AppointmentStatus;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -14,9 +14,17 @@ use Illuminate\Support\Facades\Cache;
 
 class AvailabilityService
 {
-    private const SLOT_CACHE_TTL      = 60;
-    private const RESOURCE_CACHE_TTL  = 30;
-    private const SLOT_INTERVAL_MINS  = 30;
+    private const SLOT_CACHE_TTL = 60;
+
+    private const RESOURCE_CACHE_TTL = 30;
+
+    private const SLOT_INTERVAL_MINS = 30;
+
+    private const ACTIVE_STATUSES = [
+        AppointmentStatus::PENDING,
+        AppointmentStatus::CONFIRMED,
+        AppointmentStatus::IN_PROGRESS,
+    ];
 
     public function getSlots(string $dealershipUuid, string $serviceTypeUuid, string $date): array
     {
@@ -32,7 +40,7 @@ class AvailabilityService
     {
         return ServiceBay::where('status', 'active')
             ->whereHas('dealership', fn (Builder $q) => $q->where('uuid', $dealershipUuid))
-            ->whereDoesntHave('appointments', fn (Builder $q) => $this->overlaps($q, $start, $end))
+            ->whereDoesntHave('appointments', fn (Builder $q) => $this->overlaps($q->whereIn('status', self::ACTIVE_STATUSES), $start, $end))
             ->get();
     }
 
@@ -40,8 +48,8 @@ class AvailabilityService
     {
         return Technician::where('status', 'active')
             ->whereHas('dealership', fn (Builder $q) => $q->where('uuid', $dealershipUuid))
-            ->whereHas('specializations.serviceType', fn (Builder $q) => $q->where('uuid', $serviceTypeUuid))
-            ->whereDoesntHave('appointments', fn (Builder $q) => $this->overlaps($q, $start, $end))
+            ->whereHas('specializations', fn (Builder $q) => $q->where('service_types.uuid', $serviceTypeUuid))
+            ->whereDoesntHave('appointments', fn (Builder $q) => $this->overlaps($q->whereIn('status', self::ACTIVE_STATUSES), $start, $end))
             ->get();
     }
 
@@ -70,29 +78,29 @@ class AvailabilityService
     {
         // Overlap condition: existing.start < new.end AND existing.end > new.start
         return $query->where('scheduled_start_at', '<', $end)
-                     ->where('scheduled_end_at', '>', $start);
+            ->where('scheduled_end_at', '>', $start);
     }
 
     private function computeSlots(string $dealershipUuid, string $serviceTypeUuid, string $date): array
     {
         $serviceType = ServiceType::where('uuid', $serviceTypeUuid)->firstOrFail();
-        $duration    = $serviceType->estimated_duration_minutes;
-        $slots       = [];
+        $duration = $serviceType->estimated_duration_minutes;
+        $slots = [];
 
         $cursor = Carbon::parse("{$date} 08:00:00", 'UTC');
         $dayEnd = Carbon::parse("{$date} 18:00:00", 'UTC');
 
         while ($cursor->copy()->addMinutes($duration)->lte($dayEnd)) {
-            $slotEnd              = $cursor->copy()->addMinutes($duration);
-            $availableBays        = $this->getAvailableBays($dealershipUuid, $cursor, $slotEnd);
+            $slotEnd = $cursor->copy()->addMinutes($duration);
+            $availableBays = $this->getAvailableBays($dealershipUuid, $cursor, $slotEnd);
             $availableTechnicians = $this->getAvailableTechnicians($dealershipUuid, $serviceTypeUuid, $cursor, $slotEnd);
 
             if ($availableBays->isNotEmpty() && $availableTechnicians->isNotEmpty()) {
                 $slots[] = [
-                    'slot_start'                  => $cursor->toIso8601String(),
-                    'slot_end'                    => $slotEnd->toIso8601String(),
+                    'slot_start' => $cursor->toIso8601String(),
+                    'slot_end' => $slotEnd->toIso8601String(),
                     'available_technicians_count' => $availableTechnicians->count(),
-                    'available_bays_count'        => $availableBays->count(),
+                    'available_bays_count' => $availableBays->count(),
                 ];
             }
 

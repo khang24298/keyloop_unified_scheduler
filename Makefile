@@ -19,6 +19,7 @@ migrate:
 	docker-compose exec app php artisan migrate
 
 migrate-fresh:
+	docker-compose exec redis redis-cli FLUSHALL
 	docker-compose exec app php artisan migrate:fresh --seed
 
 seed:
