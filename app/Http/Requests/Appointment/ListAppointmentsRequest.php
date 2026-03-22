@@ -15,6 +15,8 @@ class ListAppointmentsRequest extends FormRequest
     {
         return [
             'customer_uuid' => ['nullable', 'uuid', 'exists:customers,uuid'],
+            'dealership_uuid' => ['nullable', 'uuid', 'exists:dealerships,uuid'],
+            'technician_uuid' => ['nullable', 'uuid', 'exists:technicians,uuid'],
             'status' => ['nullable', 'string', 'in:pending,confirmed,in_progress,completed,cancelled'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],

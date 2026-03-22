@@ -803,6 +803,7 @@ paths:
       description: |
         Retrieve a list of appointments with optional filtering.
         Customers see only their own appointments; service advisors see all.
+        Technicians see only their assigned appointments.
         Results are ordered by scheduled_start_at (newest first).
         Cursor-based pagination.
       security:
@@ -812,12 +813,20 @@ paths:
           in: query
           schema: { type: string, format: uuid }
           description: Filter by customer UUID (service advisors only)
+        - name: dealership_uuid
+          in: query
+          schema: { type: string, format: uuid }
+          description: Filter by dealership UUID
+        - name: technician_uuid
+          in: query
+          schema: { type: string, format: uuid }
+          description: Filter by technician UUID
         - name: status
           in: query
           schema:
             type: string
             enum: [pending, confirmed, in_progress, completed, cancelled]
-          description: Filter by appointment status
+          description: Filter by appointment status (e.g., status=pending to see pending appointments)
         - name: from
           in: query
           schema: { type: string, format: date }
@@ -859,8 +868,52 @@ paths:
                         type: string
                         nullable: true
                         description: Cursor for previous page (null if on first page)
+              example:
+                data:
+                  - uuid: "aa0e8400-e29b-41d4-a716-446655440007"
+                    status: "pending"
+                    scheduled_start_at: "2026-04-01T09:00:00Z"
+                    scheduled_end_at: "2026-04-01T10:00:00Z"
+                    notes: "Customer requested early morning slot"
+                    customer:
+                      uuid: "550e8400-e29b-41d4-a716-446655440000"
+                      first_name: "John"
+                      last_name: "Doe"
+                      email: "john.doe@example.com"
+                      phone: "+1-555-0123"
+                      created_at: "2025-06-15T10:30:00Z"
+                      updated_at: "2025-06-15T10:30:00Z"
+                    vehicle:
+                      uuid: "660e8400-e29b-41d4-a716-446655440001"
+                      vin: "1HGBH41JXMN109186"
+                      make: "Honda"
+                      model: "Civic"
+                      year: 2022
+                      license_plate: "ABC-1234"
+                      created_at: "2025-06-01T10:00:00Z"
+                      updated_at: "2025-06-01T10:00:00Z"
+                    technician:
+                      uuid: "770e8400-e29b-41d4-a716-446655440002"
+                      full_name: "John Smith"
+                    service_bay:
+                      uuid: "990e8400-e29b-41d4-a716-446655440005"
+                      name: "Bay 1"
+                    service_type:
+                      uuid: "880e8400-e29b-41d4-a716-446655440003"
+                      name: "Oil Change"
+                      duration_minutes: 60
+                    created_at: "2026-03-22T08:00:00Z"
+                meta:
+                  next_cursor: "eyJpZCI6MTAsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
+                  prev_cursor: null
         "401":
           description: Unauthenticated
+        "422":
+          description: Validation error (invalid filter parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
 
   /appointments/{uuid}:
     get:
@@ -1279,127 +1332,6 @@ paths:
                         [
                           "The specialization uuids field must have at least 1 items.",
                         ]
-
-  /appointments/pending:
-    get:
-      operationId: listPendingAppointments
-      tags: [Appointments]
-      summary: List pending appointments
-      description: |
-        Retrieve a cursor-paginated list of appointments with status `pending`.
-        Service advisors see all pending appointments for the specified dealership.
-        Technicians see only pending appointments assigned to them.
-        Customer role cannot access this endpoint.
-        Results are ordered by scheduled_start_at (oldest first).
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: dealership_uuid
-          in: query
-          required: true
-          schema: { type: string, format: uuid }
-          description: Dealership UUID to filter pending appointments
-        - name: cursor
-          in: query
-          schema: { type: string }
-          description: Pagination cursor from previous response
-        - name: per_page
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 50, default: 15 }
-          description: Results per page (max 50)
-      responses:
-        "200":
-          description: List of pending appointments
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, meta]
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/AppointmentResource"
-                  meta:
-                    type: object
-                    required: [next_cursor, prev_cursor]
-                    properties:
-                      next_cursor:
-                        type: string
-                        nullable: true
-                        description: Cursor for next page (null if no more results)
-                      prev_cursor:
-                        type: string
-                        nullable: true
-                        description: Cursor for previous page (null if on first page)
-              example:
-                data:
-                  - uuid: "aa0e8400-e29b-41d4-a716-446655440007"
-                    status: "pending"
-                    scheduled_start_at: "2026-04-01T09:00:00Z"
-                    scheduled_end_at: "2026-04-01T10:00:00Z"
-                    notes: "Customer requested early morning slot"
-                    customer:
-                      uuid: "550e8400-e29b-41d4-a716-446655440000"
-                      first_name: "John"
-                      last_name: "Doe"
-                      email: "john.doe@example.com"
-                      phone: "+1-555-0123"
-                      created_at: "2025-06-15T10:30:00Z"
-                      updated_at: "2025-06-15T10:30:00Z"
-                    vehicle:
-                      uuid: "660e8400-e29b-41d4-a716-446655440001"
-                      vin: "1HGBH41JXMN109186"
-                      make: "Honda"
-                      model: "Civic"
-                      year: 2022
-                      license_plate: "ABC-1234"
-                      created_at: "2025-06-01T10:00:00Z"
-                      updated_at: "2025-06-01T10:00:00Z"
-                    technician:
-                      uuid: "770e8400-e29b-41d4-a716-446655440002"
-                      full_name: "John Smith"
-                    service_bay:
-                      uuid: "990e8400-e29b-41d4-a716-446655440005"
-                      name: "Bay 1"
-                    service_type:
-                      uuid: "880e8400-e29b-41d4-a716-446655440003"
-                      name: "Oil Change"
-                      duration_minutes: 60
-                    created_at: "2026-03-22T08:00:00Z"
-                meta:
-                  next_cursor: "eyJpZCI6MTAsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
-                  prev_cursor: null
-        "401":
-          description: Unauthenticated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UnauthorizedError"
-        "403":
-          description: Forbidden (customer role cannot access)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ForbiddenError"
-              example:
-                type: "https://api.keyloop.com/errors/forbidden"
-                title: "Forbidden"
-                status: 403
-                detail: "Customer role cannot access pending appointments list."
-        "422":
-          description: Validation error (missing or invalid dealership_uuid)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ValidationError"
-              example:
-                type: "https://keyloop.io/errors/validation-failed"
-                title: "Validation Failed"
-                status: 422
-                detail: "The given data was invalid."
-                errors:
-                  dealership_uuid: ["The dealership uuid field is required."]
 
 components:
   securitySchemes:

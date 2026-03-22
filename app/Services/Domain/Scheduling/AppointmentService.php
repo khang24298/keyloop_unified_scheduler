@@ -192,10 +192,12 @@ class AppointmentService
             ->firstOrFail();
     }
 
-    public function listForCustomer(?string $customerUuid, ?int $technicianId = null, array $filters = []): CursorPaginator
+    public function list(?string $customerUuid, ?int $technicianId = null, array $filters = []): CursorPaginator
     {
         $query = Appointment::when($customerUuid, fn ($q) => $q->whereHas('customer', fn ($q) => $q->where('uuid', $customerUuid)))
             ->when($technicianId, fn ($q) => $q->where('technician_id', $technicianId))
+            ->when(isset($filters['dealership_uuid']), fn ($q) => $q->whereHas('dealership', fn ($q) => $q->where('uuid', $filters['dealership_uuid'])))
+            ->when(isset($filters['technician_uuid']), fn ($q) => $q->whereHas('technician', fn ($q) => $q->where('uuid', $filters['technician_uuid'])))
             ->with(['customer', 'vehicle', 'serviceType', 'technician', 'serviceBay'])
             ->when(isset($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->when(isset($filters['from']), fn ($q) => $q->whereDate('scheduled_start_at', '>=', $filters['from']))
@@ -203,14 +205,5 @@ class AppointmentService
             ->orderBy('scheduled_start_at', 'desc');
 
         return $query->cursorPaginate($filters['per_page'] ?? 20);
-    }
-
-    public function listPending(?int $technicianId, array $filters = []): CursorPaginator
-    {
-        return Appointment::where('status', AppointmentStatus::PENDING)
-            ->when($technicianId, fn ($q) => $q->where('technician_id', $technicianId))
-            ->with(['customer', 'vehicle', 'serviceType', 'technician', 'serviceBay'])
-            ->orderBy('scheduled_start_at', 'asc')
-            ->cursorPaginate($filters['per_page'] ?? 20);
     }
 }

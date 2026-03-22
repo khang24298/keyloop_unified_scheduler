@@ -10,7 +10,7 @@ A RESTful backend API for automotive dealership appointment booking with resourc
 - Role-based access control (customer, service_advisor, technician)
 - Bearer token authentication via Laravel Sanctum
 - RFC 7807 Problem Details error responses
-- OpenAPI 3.0 documentation
+- OpenAPI 3.1 documentation
 - Comprehensive test coverage
 
 ## Tech Stack
@@ -141,7 +141,7 @@ Interactive API documentation is available via Swagger UI:
 
 http://localhost:8080
 
-The OpenAPI 3.0 specification is located at `docs/openapi.yaml`.
+The OpenAPI 3.1 specification is located at `docs/openapi.yaml`.
 
 ### Authentication
 
@@ -368,7 +368,7 @@ The AI-assisted development process delivered:
 - A fully functional RESTful API with 15+ endpoints
 - Comprehensive test suite (Feature + Unit + Integration)
 - Production-ready Docker environment
-- Complete OpenAPI 3.0 documentation
+- Complete OpenAPI 3.1 documentation
 - Clean, maintainable codebase following Laravel best practices
 - Approximately 80% faster development compared to manual coding
 

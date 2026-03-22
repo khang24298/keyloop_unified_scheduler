@@ -91,7 +91,7 @@ class PendingAppointmentsTest extends TestCase
         $this->bookAt(11);
 
         $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(2, 'data');
     }
@@ -129,7 +129,7 @@ class PendingAppointmentsTest extends TestCase
             ]);
 
         $this->actingAs($this->techUser)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(1, 'data');
     }
@@ -146,16 +146,25 @@ class PendingAppointmentsTest extends TestCase
         $this->bookAt(9); // assigned to $this->technician
 
         $this->actingAs($otherTechUser)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(0, 'data');
     }
 
-    public function test_customer_cannot_access_pending_endpoint(): void
+    public function test_customer_can_filter_own_pending_appointments(): void
     {
+        $this->bookAt(9);
+        
+        // Confirm one appointment
+        $this->actingAs($this->advisor)
+            ->patchJson('/api/v1/appointments/'.Appointment::first()->uuid.'/confirm');
+        
+        $this->bookAt(11);
+
         $this->actingAs($this->customerUser)
-            ->getJson('/api/v1/appointments/pending')
-            ->assertStatus(403);
+            ->getJson('/api/v1/appointments?status=pending')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
     }
 
     public function test_only_pending_status_returned(): void
@@ -167,24 +176,24 @@ class PendingAppointmentsTest extends TestCase
             ->patchJson('/api/v1/appointments/'.Appointment::first()->uuid.'/confirm');
 
         $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(0, 'data');
     }
 
-    public function test_results_ordered_by_scheduled_start_at_asc(): void
+    public function test_results_ordered_by_scheduled_start_at_desc(): void
     {
         $this->bookAt(11);
         $this->bookAt(9);
         $this->bookAt(10);
 
         $response = $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(3, 'data');
 
         $times = collect($response->json('data'))->pluck('scheduled_start_at');
-        $this->assertEquals($times->sort()->values()->all(), $times->values()->all());
+        $this->assertEquals($times->sortDesc()->values()->all(), $times->values()->all());
     }
 
     public function test_pagination_returns_cursor_when_results_exceed_per_page(): void
@@ -194,7 +203,7 @@ class PendingAppointmentsTest extends TestCase
         $this->bookAt(11);
 
         $response = $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/pending?per_page=2')
+            ->getJson('/api/v1/appointments?status=pending&per_page=2')
             ->assertStatus(200)
             ->assertJsonCount(2, 'data');
 
@@ -204,7 +213,7 @@ class PendingAppointmentsTest extends TestCase
     public function test_no_pending_appointments_returns_empty(): void
     {
         $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/pending')
+            ->getJson('/api/v1/appointments?status=pending')
             ->assertStatus(200)
             ->assertJsonCount(0, 'data')
             ->assertJsonPath('meta.next_cursor', null);

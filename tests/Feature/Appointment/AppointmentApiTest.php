@@ -407,4 +407,52 @@ class AppointmentApiTest extends TestCase
 
         return Appointment::where('uuid', $response->json('data.uuid'))->first();
     }
+
+    public function test_service_advisor_filters_by_dealership_uuid(): void
+    {
+        $otherDealership = Dealership::create([
+            'uuid' => (string) Str::uuid(),
+            'name' => 'Other Dealership',
+            'address' => '2 Main St',
+            'city' => 'Testville',
+            'phone' => '+1-555-0001',
+            'timezone' => 'UTC',
+        ]);
+
+        $this->bookAppointment();
+
+        $this->actingAs($this->advisor)
+            ->getJson("/api/v1/appointments?dealership_uuid={$this->dealership->uuid}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($this->advisor)
+            ->getJson("/api/v1/appointments?dealership_uuid={$otherDealership->uuid}")
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_service_advisor_filters_by_technician_uuid(): void
+    {
+        $otherTech = Technician::create([
+            'uuid' => (string) Str::uuid(),
+            'dealership_id' => $this->dealership->id,
+            'first_name' => 'Other',
+            'last_name' => 'Tech',
+            'status' => 'active',
+        ]);
+        $otherTech->specializations()->attach($this->serviceType->id);
+
+        $this->bookAppointment();
+
+        $this->actingAs($this->advisor)
+            ->getJson("/api/v1/appointments?technician_uuid={$this->technician->uuid}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($this->advisor)
+            ->getJson("/api/v1/appointments?technician_uuid={$otherTech->uuid}")
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+    }
 }

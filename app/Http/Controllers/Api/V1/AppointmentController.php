@@ -47,31 +47,12 @@ class AppointmentController extends Controller
         $customerUuid = $user->isCustomer() ? $user->customer?->uuid : $request->customer_uuid;
         $technicianId = $user->isTechnician() ? $user->technician?->id : null;
         $perPage = min($request->per_page ?? 20, 100);
-        $filters = array_merge($request->only(['status', 'from', 'to']), ['per_page' => $perPage]);
+        $filters = array_merge(
+            $request->only(['status', 'from', 'to', 'dealership_uuid', 'technician_uuid']),
+            ['per_page' => $perPage]
+        );
 
-        $paginator = $this->service->listForCustomer($customerUuid, $technicianId, $filters);
-
-        return response()->json([
-            'data' => AppointmentResource::collection($paginator->items()),
-            'meta' => [
-                'next_cursor' => $paginator->nextCursor()?->encode(),
-                'prev_cursor' => $paginator->previousCursor()?->encode(),
-            ],
-        ]);
-    }
-
-    public function pending(ListAppointmentsRequest $request): JsonResponse
-    {
-        $user = $request->user();
-
-        if ($user->isCustomer()) {
-            abort(403);
-        }
-
-        $technicianId = $user->isTechnician() ? $user->technician?->id : null;
-        $perPage = min($request->per_page ?? 20, 100);
-
-        $paginator = $this->service->listPending($technicianId, ['per_page' => $perPage]);
+        $paginator = $this->service->list($customerUuid, $technicianId, $filters);
 
         return response()->json([
             'data' => AppointmentResource::collection($paginator->items()),

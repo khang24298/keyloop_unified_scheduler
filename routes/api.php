@@ -76,7 +76,6 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
         // Appointments
         Route::prefix('appointments')->name('appointments.')->group(function () {
-            Route::get('/pending', [AppointmentController::class, 'pending'])->name('pending');
             Route::get('/', [AppointmentController::class, 'index'])->name('index');
             Route::post('/', [AppointmentController::class, 'store'])->name('store')->middleware('throttle:30,1');
             Route::get('/{uuid}', [AppointmentController::class, 'show'])->name('show');
