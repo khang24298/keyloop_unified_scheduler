@@ -19,14 +19,23 @@ class AppointmentLifecycleIntegrationTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private Technician $technician2;
+
     private ServiceBay $bay;
+
     private ServiceBay $bay2;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
 
     protected function setUp(): void
@@ -96,7 +105,7 @@ class AppointmentLifecycleIntegrationTest extends TestCase
     {
         // Step 1: Book an appointment (POST /api/v1/appointments)
         $scheduledStart = now()->addDays(2)->setTime(10, 0);
-        
+
         $bookResponse = $this->actingAs($this->customerUser)
             ->postJson('/api/v1/appointments', [
                 'customer_uuid' => $this->customer->uuid,

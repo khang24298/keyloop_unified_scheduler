@@ -20,14 +20,23 @@ class RescheduleAppointmentTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private Technician $technician2;
+
     private ServiceBay $bay;
+
     private ServiceBay $bay2;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
 
     protected function setUp(): void
@@ -99,8 +108,8 @@ class RescheduleAppointmentTest extends TestCase
 
     private function bookAppointment(string $status = 'pending', ?string $startTime = null): Appointment
     {
-        $scheduledStart = $startTime 
-            ? now()->parse($startTime) 
+        $scheduledStart = $startTime
+            ? now()->parse($startTime)
             : now()->addDay()->setTime(9, 0);
 
         $response = $this->actingAs($this->customerUser)
@@ -168,10 +177,10 @@ class RescheduleAppointmentTest extends TestCase
     {
         // Book first appointment
         $firstAppointment = $this->bookAppointment('confirmed', now()->addDays(2)->setTime(10, 0)->toIso8601String());
-        
+
         // Book second appointment at different time
         $secondAppointment = $this->bookAppointment('confirmed', now()->addDays(3)->setTime(14, 0)->toIso8601String());
-        
+
         $originalStartTime = $secondAppointment->scheduled_start_at;
         $originalBayId = $secondAppointment->service_bay_id;
         $originalTechnicianId = $secondAppointment->technician_id;
@@ -209,10 +218,10 @@ class RescheduleAppointmentTest extends TestCase
     {
         // Book first appointment
         $firstAppointment = $this->bookAppointment('confirmed', now()->addDays(2)->setTime(10, 0)->toIso8601String());
-        
+
         // Book second appointment at different time
         $secondAppointment = $this->bookAppointment('confirmed', now()->addDays(3)->setTime(14, 0)->toIso8601String());
-        
+
         $originalStartTime = $secondAppointment->scheduled_start_at;
         $originalBayId = $secondAppointment->service_bay_id;
         $originalTechnicianId = $secondAppointment->technician_id;
@@ -249,7 +258,7 @@ class RescheduleAppointmentTest extends TestCase
     public function test_new_technician_not_qualified_for_service_type_returns_422(): void
     {
         $appointment = $this->bookAppointment('confirmed');
-        
+
         // Create unqualified technician (no specializations for the service type)
         $unqualifiedTech = Technician::create([
             'uuid' => (string) Str::uuid(),
@@ -271,9 +280,9 @@ class RescheduleAppointmentTest extends TestCase
             ]);
 
         // Should return 422 or 409 when technician is not qualified for the service type
-        $this->assertContains($response->status(), [422, 409], 
+        $this->assertContains($response->status(), [422, 409],
             'Expected 422 or 409 when rescheduling to unqualified technician');
-        
+
         $response->assertJsonStructure([
             'type',
             'title',
@@ -285,10 +294,10 @@ class RescheduleAppointmentTest extends TestCase
         $detail = $response->json('detail');
         $this->assertNotNull($detail);
         $this->assertStringContainsStringIgnoringCase('qualified', $detail);
-        
+
         // Verify the appointment was NOT modified
         $appointment->refresh();
-        $this->assertNotEquals($unqualifiedTech->id, $appointment->technician_id, 
+        $this->assertNotEquals($unqualifiedTech->id, $appointment->technician_id,
             'Appointment should not be rescheduled to unqualified technician');
     }
 
@@ -296,7 +305,7 @@ class RescheduleAppointmentTest extends TestCase
     {
         $originalStartTime = now()->addDays(2)->setTime(10, 0);
         $appointment = $this->bookAppointment('confirmed', $originalStartTime->toIso8601String());
-        
+
         $scheduledDate = $appointment->scheduled_start_at->toDateString();
         $originalStart = $appointment->scheduled_start_at->toIso8601String();
 
@@ -306,7 +315,7 @@ class RescheduleAppointmentTest extends TestCase
 
         $beforeResponse->assertStatus(200);
         $beforeSlots = $beforeResponse->json('data');
-        
+
         $slotBefore = collect($beforeSlots)->firstWhere('slot_start', $originalStart);
         $techCountBefore = $slotBefore['available_technicians_count'] ?? 0;
         $bayCountBefore = $slotBefore['available_bays_count'] ?? 0;
@@ -327,12 +336,12 @@ class RescheduleAppointmentTest extends TestCase
 
         $afterResponse->assertStatus(200);
         $afterSlots = $afterResponse->json('data');
-        
+
         $slotAfter = collect($afterSlots)->firstWhere('slot_start', $originalStart);
-        
+
         // The slot should now exist (if it didn't before due to no availability)
         $this->assertNotNull($slotAfter, 'Original slot should be available after rescheduling');
-        
+
         $techCountAfter = $slotAfter['available_technicians_count'];
         $bayCountAfter = $slotAfter['available_bays_count'];
 

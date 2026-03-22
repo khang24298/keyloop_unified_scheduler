@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Customer;
 use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -36,22 +38,22 @@ class DatabaseSeeder extends Seeder
         $customerUser->uuid = (string) Str::uuid();
         $customerUser->save();
 
-        $customerProfile = \App\Models\Customer::create([
-            'uuid'       => (string) Str::uuid(),
-            'user_id'    => $customerUser->id,
+        $customerProfile = Customer::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $customerUser->id,
             'first_name' => 'Test',
-            'last_name'  => 'Customer',
-            'email'      => 'customer@example.com',
-            'phone'      => '+1-555-9999',
+            'last_name' => 'Customer',
+            'email' => 'customer@example.com',
+            'phone' => '+1-555-9999',
         ]);
 
-        $testVehicle = \App\Models\Vehicle::create([
-            'uuid'        => (string) Str::uuid(),
+        $testVehicle = Vehicle::create([
+            'uuid' => (string) Str::uuid(),
             'customer_id' => $customerProfile->id,
-            'vin'         => 'TESTVIN0000000001',
-            'make'        => 'Toyota',
-            'model'       => 'Camry',
-            'year'        => 2022,
+            'vin' => 'TESTVIN0000000001',
+            'make' => 'Toyota',
+            'model' => 'Camry',
+            'year' => 2022,
         ]);
 
         $customerToken = $customerUser->createToken('mobile-app');

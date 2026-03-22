@@ -17,12 +17,12 @@ class TechnicianFactory extends Factory
     public function definition(): array
     {
         return [
-            'uuid'           => (string) Str::uuid(),
-            'dealership_id'  => Dealership::factory(),
-            'first_name'     => $this->faker->firstName(),
-            'last_name'      => $this->faker->lastName(),
-            'email'          => $this->faker->unique()->safeEmail(),
-            'status'         => 'active',
+            'uuid' => (string) Str::uuid(),
+            'dealership_id' => Dealership::factory(),
+            'first_name' => $this->faker->firstName(),
+            'last_name' => $this->faker->lastName(),
+            'email' => $this->faker->unique()->safeEmail(),
+            'status' => 'active',
         ];
     }
 }

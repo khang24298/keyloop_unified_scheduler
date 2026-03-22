@@ -23,7 +23,7 @@ class StoreVehicleRequest extends FormRequest
             'vin' => ['required', 'string', 'regex:/^[A-HJ-NPR-Z0-9]{17}$/i', 'unique:vehicles,vin'],
             'make' => ['required', 'string', 'max:100'],
             'model' => ['required', 'string', 'max:100'],
-            'year' => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
+            'year' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
             'license_plate' => ['nullable', 'string', 'max:20'],
         ];
     }

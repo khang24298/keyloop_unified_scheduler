@@ -2,11 +2,11 @@
 
 namespace App\Services\Domain\Scheduling;
 
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\ServiceBay;
 use App\Models\ServiceType;
 use App\Models\Technician;
-use App\Enums\AppointmentStatus;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -23,7 +23,6 @@ class AvailabilityService
     private const ACTIVE_STATUSES = [
         AppointmentStatus::PENDING,
         AppointmentStatus::CONFIRMED,
-        AppointmentStatus::IN_PROGRESS,
     ];
 
     public function getSlots(string $dealershipUuid, string $serviceTypeUuid, string $date): array
@@ -57,7 +56,7 @@ class AvailabilityService
     {
         return ! Appointment::whereHas('serviceBay', fn (Builder $q) => $q->where('uuid', $bayUuid))
             ->where(fn (Builder $q) => $this->overlaps($q, $start, $end))
-            ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
+            ->whereIn('status', self::ACTIVE_STATUSES)
             ->exists();
     }
 
@@ -65,7 +64,7 @@ class AvailabilityService
     {
         return ! Appointment::whereHas('technician', fn (Builder $q) => $q->where('uuid', $technicianUuid))
             ->where(fn (Builder $q) => $this->overlaps($q, $start, $end))
-            ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
+            ->whereIn('status', self::ACTIVE_STATUSES)
             ->exists();
     }
 

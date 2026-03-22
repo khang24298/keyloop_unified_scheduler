@@ -20,12 +20,19 @@ class CancelAppointmentTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
 
     protected function setUp(): void
@@ -89,7 +96,7 @@ class CancelAppointmentTest extends TestCase
 
         if ($status !== 'pending') {
             $appointment->update(['status' => $status]);
-            
+
             // If setting to cancelled, also soft delete to match the cancel behavior
             if ($status === 'cancelled') {
                 $appointment->delete();
@@ -291,11 +298,11 @@ class CancelAppointmentTest extends TestCase
         });
 
         // Assert that availability increased (more slots after cancellation)
-        $this->assertGreaterThanOrEqual(count($beforeSlots), count($afterSlots), 
+        $this->assertGreaterThanOrEqual(count($beforeSlots), count($afterSlots),
             'Availability should increase or stay the same after cancellation');
 
         // If the slot wasn't available before but is available after, that's the key validation
-        if (!$slotFoundBefore && $slotFoundAfter) {
+        if (! $slotFoundBefore && $slotFoundAfter) {
             $this->assertTrue(true, 'Cancelled slot is now available');
         }
     }

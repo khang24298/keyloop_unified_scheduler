@@ -19,12 +19,19 @@ class SecurityAuditTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $advisorUser;
+
     private User $customerUser;
 
     protected function setUp(): void
@@ -181,5 +188,26 @@ class SecurityAuditTest extends TestCase
         $this->actingAs($this->customerUser)
             ->patchJson("/api/v1/appointments/{$appointment->uuid}/confirm")
             ->assertStatus(403);
+    }
+
+    public function test_post_appointments_rate_limited_after_30_requests(): void
+    {
+        $payload = [
+            'customer_uuid' => $this->customer->uuid,
+            'vehicle_uuid' => $this->vehicle->uuid,
+            'service_type_uuid' => $this->serviceType->uuid,
+            'technician_uuid' => $this->technician->uuid,
+            'service_bay_uuid' => $this->bay->uuid,
+            'scheduled_start_at' => now()->addDay()->setTime(9, 0)->toIso8601String(),
+        ];
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->actingAs($this->advisorUser)
+                ->postJson('/api/v1/appointments', $payload);
+        }
+
+        $this->actingAs($this->advisorUser)
+            ->postJson('/api/v1/appointments', $payload)
+            ->assertStatus(429);
     }
 }

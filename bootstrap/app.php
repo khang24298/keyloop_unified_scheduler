@@ -50,7 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // Invalid state transitions (e.g. confirm non-pending, cancel terminal)
-        $exceptions->render(function (\InvalidArgumentException $e, $request) {
+        $exceptions->render(function (InvalidArgumentException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
                     'type' => 'https://api.keyloop.com/errors/invalid-state',

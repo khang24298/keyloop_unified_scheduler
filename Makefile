@@ -26,7 +26,7 @@ seed:
 	docker-compose exec app php artisan db:seed
 
 test:
-	docker-compose exec app ./vendor/bin/pest --parallel
+	docker-compose exec app ./vendor/bin/phpunit --all
 
 lint:
 	docker-compose exec app ./vendor/bin/pint
@@ -39,6 +39,3 @@ logs:
 
 tinker:
 	docker-compose exec app php artisan tinker
-
-routes:
-	docker-compose exec app php artisan route:list --path=api

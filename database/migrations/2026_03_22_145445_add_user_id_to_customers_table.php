@@ -17,7 +17,7 @@ return new class extends Migration
                 ->after('id')
                 ->constrained('users')
                 ->onDelete('cascade');
-            
+
             $table->unique('user_id');
         });
     }

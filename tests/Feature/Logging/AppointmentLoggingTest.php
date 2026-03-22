@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Logging;
 
-use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Dealership;
 use App\Models\ServiceBay;
@@ -10,9 +9,11 @@ use App\Models\ServiceType;
 use App\Models\Technician;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\Domain\Scheduling\AppointmentLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
 use Tests\TestCase;
 
 class AppointmentLoggingTest extends TestCase
@@ -20,11 +21,17 @@ class AppointmentLoggingTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $advisorUser;
 
     protected function setUp(): void
@@ -100,15 +107,14 @@ class AppointmentLoggingTest extends TestCase
 
     public function test_appointment_created_is_logged(): void
     {
-        $logSpy = \Mockery::spy(\Psr\Log\LoggerInterface::class);
+        $logSpy = \Mockery::spy(LoggerInterface::class);
         Log::shouldReceive('channel')->with('appointments')->andReturn($logSpy);
 
         $this->actingAs($this->advisorUser)
             ->postJson('/api/v1/appointments', $this->bookPayload())
             ->assertStatus(201);
 
-        $logSpy->shouldHaveReceived('info')->with('appointment.created', \Mockery::on(fn ($ctx) =>
-            isset($ctx['appointment_uuid'], $ctx['customer_uuid'], $ctx['dealership_uuid'], $ctx['duration_ms'])
+        $logSpy->shouldHaveReceived('info')->with('appointment.created', \Mockery::on(fn ($ctx) => isset($ctx['appointment_uuid'], $ctx['customer_uuid'], $ctx['dealership_uuid'], $ctx['duration_ms'])
         ))->once();
     }
 
@@ -121,15 +127,14 @@ class AppointmentLoggingTest extends TestCase
 
         $uuid = $response->json('data.uuid');
 
-        $logSpy = \Mockery::spy(\Psr\Log\LoggerInterface::class);
+        $logSpy = \Mockery::spy(LoggerInterface::class);
         Log::shouldReceive('channel')->with('appointments')->andReturn($logSpy);
 
         $this->actingAs($this->advisorUser)
             ->patchJson("/api/v1/appointments/{$uuid}/confirm")
             ->assertStatus(200);
 
-        $logSpy->shouldHaveReceived('info')->with('appointment.confirmed', \Mockery::on(fn ($ctx) =>
-            isset($ctx['appointment_uuid'], $ctx['customer_uuid'], $ctx['dealership_uuid'])
+        $logSpy->shouldHaveReceived('info')->with('appointment.confirmed', \Mockery::on(fn ($ctx) => isset($ctx['appointment_uuid'], $ctx['customer_uuid'], $ctx['dealership_uuid'])
         ))->once();
     }
 
@@ -141,15 +146,14 @@ class AppointmentLoggingTest extends TestCase
 
         $uuid = $response->json('data.uuid');
 
-        $logSpy = \Mockery::spy(\Psr\Log\LoggerInterface::class);
+        $logSpy = \Mockery::spy(LoggerInterface::class);
         Log::shouldReceive('channel')->with('appointments')->andReturn($logSpy);
 
         $this->actingAs($this->advisorUser)
             ->patchJson("/api/v1/appointments/{$uuid}/cancel", ['reason' => 'Customer request'])
             ->assertStatus(200);
 
-        $logSpy->shouldHaveReceived('info')->with('appointment.cancelled', \Mockery::on(fn ($ctx) =>
-            isset($ctx['appointment_uuid'], $ctx['reason']) && $ctx['reason'] === 'Customer request'
+        $logSpy->shouldHaveReceived('info')->with('appointment.cancelled', \Mockery::on(fn ($ctx) => isset($ctx['appointment_uuid'], $ctx['reason']) && $ctx['reason'] === 'Customer request'
         ))->once();
     }
 
@@ -160,7 +164,7 @@ class AppointmentLoggingTest extends TestCase
             ->postJson('/api/v1/appointments', $this->bookPayload())
             ->assertStatus(201);
 
-        $logSpy = \Mockery::spy(\Psr\Log\LoggerInterface::class);
+        $logSpy = \Mockery::spy(LoggerInterface::class);
         Log::shouldReceive('channel')->with('appointments')->andReturn($logSpy);
         // Allow Laravel's exception handler to log to the default channel
         Log::shouldReceive('error')->andReturnNull();
@@ -172,8 +176,30 @@ class AppointmentLoggingTest extends TestCase
             ->postJson('/api/v1/appointments', $this->bookPayload())
             ->assertStatus(409);
 
-        $logSpy->shouldHaveReceived('warning')->with('slot.conflict', \Mockery::on(fn ($ctx) =>
-            isset($ctx['conflict_type'])
+        $logSpy->shouldHaveReceived('warning')->with('slot.conflict', \Mockery::on(fn ($ctx) => isset($ctx['conflict_type'])
+        ))->once();
+    }
+
+    public function test_appointment_rescheduled_is_logged(): void
+    {
+        $response = $this->actingAs($this->advisorUser)
+            ->postJson('/api/v1/appointments', $this->bookPayload())
+            ->assertStatus(201);
+
+        $uuid = $response->json('data.uuid');
+
+        $logSpy = \Mockery::spy(LoggerInterface::class);
+        Log::shouldReceive('channel')->with('appointments')->andReturn($logSpy);
+
+        $this->actingAs($this->advisorUser)
+            ->patchJson("/api/v1/appointments/{$uuid}/reschedule", [
+                'technician_uuid' => $this->technician->uuid,
+                'service_bay_uuid' => $this->bay->uuid,
+                'scheduled_start_at' => now()->addDays(2)->setTime(10, 0)->toIso8601String(),
+            ])
+            ->assertStatus(200);
+
+        $logSpy->shouldHaveReceived('info')->with('appointment.rescheduled', \Mockery::on(fn ($ctx) => isset($ctx['appointment_uuid'], $ctx['old_start'], $ctx['new_start'], $ctx['dealership_uuid'])
         ))->once();
     }
 
@@ -181,7 +207,7 @@ class AppointmentLoggingTest extends TestCase
     {
         // Verify AppointmentLogger methods don't accept or log passwords/tokens
         // by checking the method signatures only accept domain objects
-        $logger = app(\App\Services\Domain\Scheduling\AppointmentLogger::class);
+        $logger = app(AppointmentLogger::class);
 
         $reflection = new \ReflectionClass($logger);
         foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {

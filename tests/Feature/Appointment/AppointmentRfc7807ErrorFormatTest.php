@@ -32,14 +32,23 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private Technician $technician2;
+
     private ServiceBay $bay;
+
     private ServiceBay $bay2;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $otherCustomerUser;
 
     protected function setUp(): void
@@ -562,7 +571,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
 
         // Verify it's a valid RFC 7807 response with proper structure
         $json = $response->json();
-        $this->assertStringContainsString('403', $json['type']);
+        $this->assertStringContainsString('forbidden', $json['type']);
     }
 
     public function test_reschedule_another_customers_appointment_returns_403_rfc7807(): void
@@ -586,7 +595,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
 
         // Verify it's a valid RFC 7807 response with proper structure
         $json = $response->json();
-        $this->assertStringContainsString('403', $json['type']);
+        $this->assertStringContainsString('forbidden', $json['type']);
     }
 
     // ========================================

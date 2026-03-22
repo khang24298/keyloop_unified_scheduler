@@ -55,6 +55,7 @@ class CustomerService
     {
         $data = Cache::remember("customer:{$uuid}", self::CACHE_TTL, function () use ($uuid) {
             $c = Customer::where('uuid', $uuid)->firstOrFail();
+
             return $c->makeVisible('id')->toArray();
         });
 

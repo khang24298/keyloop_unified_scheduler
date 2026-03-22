@@ -14,8 +14,11 @@ class TechnicianApiTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private User $advisor;
+
     private User $customer;
 
     protected function setUp(): void
@@ -23,37 +26,37 @@ class TechnicianApiTest extends TestCase
         parent::setUp();
 
         $this->dealership = Dealership::create([
-            'uuid'     => (string) Str::uuid(),
-            'name'     => 'Test Dealership',
-            'address'  => '1 Main St',
-            'city'     => 'Testville',
-            'phone'    => '+1-555-0000',
+            'uuid' => (string) Str::uuid(),
+            'name' => 'Test Dealership',
+            'address' => '1 Main St',
+            'city' => 'Testville',
+            'phone' => '+1-555-0000',
             'timezone' => 'UTC',
         ]);
 
         $this->serviceType = ServiceType::create([
-            'uuid'                       => (string) Str::uuid(),
-            'name'                       => 'Oil Change',
-            'description'                => 'Oil change service',
+            'uuid' => (string) Str::uuid(),
+            'name' => 'Oil Change',
+            'description' => 'Oil change service',
             'estimated_duration_minutes' => 60,
         ]);
 
-        $this->advisor  = User::factory()->create(['role' => 'service_advisor']);
+        $this->advisor = User::factory()->create(['role' => 'service_advisor']);
         $this->customer = User::factory()->create(['role' => 'customer']);
     }
 
     private function validPayload(array $overrides = []): array
     {
         return array_merge([
-            'dealership_uuid'       => $this->dealership->uuid,
-            'first_name'            => 'Alice',
-            'last_name'             => 'Wrench',
-            'email'                 => 'alice@test.com',
-            'phone'                 => '+1-555-1234',
-            'password'              => 'secret1234',
+            'dealership_uuid' => $this->dealership->uuid,
+            'first_name' => 'Alice',
+            'last_name' => 'Wrench',
+            'email' => 'alice@test.com',
+            'phone' => '+1-555-1234',
+            'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
-            'status'                => 'active',
-            'specialization_uuids'  => [$this->serviceType->uuid],
+            'status' => 'active',
+            'specialization_uuids' => [$this->serviceType->uuid],
         ], $overrides);
     }
 
@@ -91,9 +94,9 @@ class TechnicianApiTest extends TestCase
     {
         $response = $this->actingAs($this->advisor)
             ->postJson('/api/v1/technicians', $this->validPayload([
-                'email'                 => 'carol@test.com',
+                'email' => 'carol@test.com',
                 'password_confirmation' => 'secret1234',
-                'status'                => 'on_leave',
+                'status' => 'on_leave',
             ]));
 
         $response->assertStatus(201)
@@ -106,7 +109,7 @@ class TechnicianApiTest extends TestCase
             ->postJson('/api/v1/technicians', $this->validPayload());
 
         $response = $this->postJson('/api/v1/login', [
-            'email'    => 'alice@test.com',
+            'email' => 'alice@test.com',
             'password' => 'secret1234',
         ]);
 
@@ -129,7 +132,7 @@ class TechnicianApiTest extends TestCase
 
         $user = User::where('email', 'alice@test.com')->firstOrFail();
         $this->assertDatabaseHas('technicians', [
-            'email'   => 'alice@test.com',
+            'email' => 'alice@test.com',
             'user_id' => $user->id,
         ]);
     }
@@ -177,7 +180,7 @@ class TechnicianApiTest extends TestCase
         $this->actingAs($this->advisor)
             ->postJson('/api/v1/technicians', $this->validPayload([
                 'first_name' => 'Bob',
-                'last_name'  => 'Smith',
+                'last_name' => 'Smith',
             ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
@@ -207,7 +210,7 @@ class TechnicianApiTest extends TestCase
     {
         $this->actingAs($this->advisor)
             ->postJson('/api/v1/technicians', $this->validPayload([
-                'email'  => 'dave@test.com',
+                'email' => 'dave@test.com',
                 'status' => 'retired',
             ]))
             ->assertStatus(422)

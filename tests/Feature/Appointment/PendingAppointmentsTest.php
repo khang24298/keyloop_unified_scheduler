@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Appointment;
 
+use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Dealership;
 use App\Models\ServiceBay;
@@ -18,13 +19,21 @@ class PendingAppointmentsTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
+
     private User $techUser;
 
     protected function setUp(): void
@@ -67,11 +76,11 @@ class PendingAppointmentsTest extends TestCase
     {
         $this->actingAs($this->customerUser)
             ->postJson('/api/v1/appointments', [
-                'customer_uuid'      => $this->customer->uuid,
-                'vehicle_uuid'       => $this->vehicle->uuid,
-                'service_type_uuid'  => $this->serviceType->uuid,
-                'technician_uuid'    => $this->technician->uuid,
-                'service_bay_uuid'   => $this->bay->uuid,
+                'customer_uuid' => $this->customer->uuid,
+                'vehicle_uuid' => $this->vehicle->uuid,
+                'service_type_uuid' => $this->serviceType->uuid,
+                'technician_uuid' => $this->technician->uuid,
+                'service_bay_uuid' => $this->bay->uuid,
                 'scheduled_start_at' => now()->addDay()->setTime($hour, 0)->toIso8601String(),
             ]);
     }
@@ -111,11 +120,11 @@ class PendingAppointmentsTest extends TestCase
         // Book with otherTech
         $this->actingAs($otherUser)
             ->postJson('/api/v1/appointments', [
-                'customer_uuid'      => $otherCustomer->uuid,
-                'vehicle_uuid'       => $otherVehicle->uuid,
-                'service_type_uuid'  => $this->serviceType->uuid,
-                'technician_uuid'    => $otherTech->uuid,
-                'service_bay_uuid'   => $otherBay->uuid,
+                'customer_uuid' => $otherCustomer->uuid,
+                'vehicle_uuid' => $otherVehicle->uuid,
+                'service_type_uuid' => $this->serviceType->uuid,
+                'technician_uuid' => $otherTech->uuid,
+                'service_bay_uuid' => $otherBay->uuid,
                 'scheduled_start_at' => now()->addDay()->setTime(10, 0)->toIso8601String(),
             ]);
 
@@ -155,7 +164,7 @@ class PendingAppointmentsTest extends TestCase
 
         // Confirm one to make it non-pending
         $this->actingAs($this->advisor)
-            ->patchJson('/api/v1/appointments/' . \App\Models\Appointment::first()->uuid . '/confirm');
+            ->patchJson('/api/v1/appointments/'.Appointment::first()->uuid.'/confirm');
 
         $this->actingAs($this->advisor)
             ->getJson('/api/v1/appointments/pending')

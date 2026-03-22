@@ -127,7 +127,7 @@ class LoginTest extends TestCase
         $response = $this->getJson('/api/v1/me');
 
         $response->assertStatus(401);
-        
+
         // Debug: dump response if it fails
         if ($response->status() !== 401) {
             dump($response->json());

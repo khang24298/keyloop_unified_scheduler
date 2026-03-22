@@ -10,6 +10,7 @@ use App\Models\ServiceType;
 use App\Models\Technician;
 use App\Models\User;
 use App\Models\Vehicle;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -19,12 +20,19 @@ class AppointmentApiTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
 
     protected function setUp(): void
@@ -107,7 +115,7 @@ class AppointmentApiTest extends TestCase
             ]));
 
         $response->assertStatus(201);
-        $end = \Carbon\Carbon::parse($response->json('data.scheduled_end_at'));
+        $end = Carbon::parse($response->json('data.scheduled_end_at'));
         $this->assertEquals(60, $start->diffInMinutes($end));
     }
 
@@ -249,7 +257,7 @@ class AppointmentApiTest extends TestCase
     public function test_nonexistent_appointment_returns_404(): void
     {
         $this->actingAs($this->advisor)
-            ->getJson('/api/v1/appointments/' . (string) Str::uuid())
+            ->getJson('/api/v1/appointments/'.(string) Str::uuid())
             ->assertStatus(404);
     }
 

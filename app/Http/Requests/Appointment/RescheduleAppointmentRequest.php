@@ -14,8 +14,8 @@ class RescheduleAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'technician_uuid'    => ['required', 'string', 'uuid'],
-            'service_bay_uuid'   => ['required', 'string', 'uuid'],
+            'technician_uuid' => ['required', 'string', 'uuid'],
+            'service_bay_uuid' => ['required', 'string', 'uuid'],
             'scheduled_start_at' => ['required', 'date', 'after_or_equal:now'],
         ];
     }

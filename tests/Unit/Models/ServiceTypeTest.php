@@ -3,6 +3,8 @@
 namespace Tests\Unit\Models;
 
 use App\Models\ServiceType;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -51,12 +53,14 @@ class ServiceTypeTest extends TestCase
 
     public function test_technicians_relationship_returns_belongs_to_many(): void
     {
-        $this->markTestSkipped('Technician model will be created in a later task');
+        $serviceType = ServiceType::create(['name' => 'Oil Change', 'estimated_duration_minutes' => 30]);
+        $this->assertInstanceOf(BelongsToMany::class, $serviceType->technicians());
     }
 
     public function test_appointments_relationship_returns_has_many(): void
     {
-        $this->markTestSkipped('Appointment model will be created in a later task');
+        $serviceType = ServiceType::create(['name' => 'Oil Change', 'estimated_duration_minutes' => 30]);
+        $this->assertInstanceOf(HasMany::class, $serviceType->appointments());
     }
 
     public function test_integer_id_is_hidden_from_array(): void

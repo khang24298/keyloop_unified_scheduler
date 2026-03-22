@@ -32,7 +32,7 @@ class MassAssignmentTest extends TestCase
 
     public function test_appointment_uuid_is_not_in_fillable(): void
     {
-        $this->assertNotContains('uuid', (new Appointment())->getFillable());
+        $this->assertNotContains('uuid', (new Appointment)->getFillable());
     }
 
     public function test_customer_uuid_is_not_in_fillable(): void
@@ -40,6 +40,6 @@ class MassAssignmentTest extends TestCase
         // Customer has uuid in fillable intentionally (set explicitly in tests/seeders).
         // The HasUuid trait auto-generates it on creating event if not provided.
         // What matters is that 'id' is NOT fillable — already tested above.
-        $this->assertNotContains('id', (new Customer())->getFillable());
+        $this->assertNotContains('id', (new Customer)->getFillable());
     }
 }

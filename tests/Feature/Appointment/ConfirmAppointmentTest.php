@@ -19,13 +19,21 @@ class ConfirmAppointmentTest extends TestCase
     use RefreshDatabase;
 
     private Dealership $dealership;
+
     private ServiceType $serviceType;
+
     private Technician $technician;
+
     private ServiceBay $bay;
+
     private Customer $customer;
+
     private Vehicle $vehicle;
+
     private User $customerUser;
+
     private User $advisor;
+
     private User $techUser;
 
     protected function setUp(): void
@@ -68,11 +76,11 @@ class ConfirmAppointmentTest extends TestCase
     {
         $response = $this->actingAs($this->customerUser)
             ->postJson('/api/v1/appointments', [
-                'customer_uuid'      => $this->customer->uuid,
-                'vehicle_uuid'       => $this->vehicle->uuid,
-                'service_type_uuid'  => $this->serviceType->uuid,
-                'technician_uuid'    => $this->technician->uuid,
-                'service_bay_uuid'   => $this->bay->uuid,
+                'customer_uuid' => $this->customer->uuid,
+                'vehicle_uuid' => $this->vehicle->uuid,
+                'service_type_uuid' => $this->serviceType->uuid,
+                'technician_uuid' => $this->technician->uuid,
+                'service_bay_uuid' => $this->bay->uuid,
                 'scheduled_start_at' => now()->addDay()->setTime(9, 0)->toIso8601String(),
             ]);
 
@@ -158,7 +166,7 @@ class ConfirmAppointmentTest extends TestCase
     public function test_nonexistent_appointment_returns_404(): void
     {
         $this->actingAs($this->advisor)
-            ->patchJson('/api/v1/appointments/' . (string) Str::uuid() . '/confirm')
+            ->patchJson('/api/v1/appointments/'.(string) Str::uuid().'/confirm')
             ->assertStatus(404);
     }
 }

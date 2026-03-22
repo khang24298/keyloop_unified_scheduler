@@ -31,7 +31,7 @@ class CustomerApiTest extends TestCase
             ->assertJsonPath('data.email', 'john.doe@example.com');
 
         $this->assertArrayNotHasKey('id', $response->json('data'));
-        
+
         // Verify user account was created
         $this->assertDatabaseHas('users', [
             'email' => 'john.doe@example.com',

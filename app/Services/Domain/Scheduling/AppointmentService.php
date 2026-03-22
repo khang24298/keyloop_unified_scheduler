@@ -138,7 +138,7 @@ class AppointmentService
     {
         return DB::transaction(function () use ($appointment, $data) {
             if ($appointment->status->isTerminal()) {
-                throw new \InvalidArgumentException("Cannot reschedule a terminal appointment.");
+                throw new \InvalidArgumentException('Cannot reschedule a terminal appointment.');
             }
 
             $technician = Technician::where('uuid', $data['technician_uuid'])->lockForUpdate()->firstOrFail();

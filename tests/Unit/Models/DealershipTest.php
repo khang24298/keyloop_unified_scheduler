@@ -3,6 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Models\Dealership;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -39,17 +40,20 @@ class DealershipTest extends TestCase
 
     public function test_service_bays_relationship_returns_has_many(): void
     {
-        $this->markTestSkipped('ServiceBay model will be created in a later task');
+        $dealership = Dealership::create(['name' => 'Test', 'timezone' => 'UTC']);
+        $this->assertInstanceOf(HasMany::class, $dealership->serviceBays());
     }
 
     public function test_technicians_relationship_returns_has_many(): void
     {
-        $this->markTestSkipped('Technician model will be created in a later task');
+        $dealership = Dealership::create(['name' => 'Test', 'timezone' => 'UTC']);
+        $this->assertInstanceOf(HasMany::class, $dealership->technicians());
     }
 
     public function test_appointments_relationship_returns_has_many(): void
     {
-        $this->markTestSkipped('Appointment model will be created in a later task');
+        $dealership = Dealership::create(['name' => 'Test', 'timezone' => 'UTC']);
+        $this->assertInstanceOf(HasMany::class, $dealership->appointments());
     }
 
     public function test_integer_id_is_hidden_from_array(): void
