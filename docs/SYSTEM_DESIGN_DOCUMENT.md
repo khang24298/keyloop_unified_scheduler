@@ -972,7 +972,7 @@ ALTER TABLE vehicles
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/slot-unavailable",
+    "type": "https://api.unified-scheduler.com/errors/slot-unavailable",
     "title": "Slot Unavailable",
     "status": 409,
     "detail": "The selected time slot is no longer available. The service bay is already booked.",
@@ -1751,7 +1751,7 @@ php artisan migrate:fresh --seed
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:...
-APP_URL=https://api.keyloop.com
+APP_URL=https://api.unified-scheduler.com
 
 DB_CONNECTION=mysql
 DB_HOST=mysql-primary.internal

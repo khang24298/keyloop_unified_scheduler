@@ -22,7 +22,7 @@ class SanctumAuthenticationTest extends TestCase
             'detail',
         ]);
         $response->assertJson([
-            'type' => 'https://api.keyloop.com/errors/unauthorized',
+            'type' => config('app.url') . '/errors/unauthorized',
             'status' => 401,
         ]);
     }

@@ -200,7 +200,7 @@ class CancelAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/invalid-state')
+            ->assertJsonPath('type', config('app.url') . '/errors/invalid-state')
             ->assertJsonPath('title', 'Invalid State Transition')
             ->assertJsonPath('status', 422)
             ->assertJson([
@@ -224,7 +224,7 @@ class CancelAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/invalid-state')
+            ->assertJsonPath('type', config('app.url') . '/errors/invalid-state')
             ->assertJsonPath('title', 'Invalid State Transition')
             ->assertJsonPath('status', 422)
             ->assertJson([

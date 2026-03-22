@@ -200,7 +200,7 @@ class RescheduleAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/slot-unavailable')
+            ->assertJsonPath('type', config('app.url') . '/errors/slot-unavailable')
             ->assertJsonPath('title', 'Slot Unavailable')
             ->assertJsonPath('status', 409);
 
@@ -241,7 +241,7 @@ class RescheduleAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/slot-unavailable')
+            ->assertJsonPath('type', config('app.url') . '/errors/slot-unavailable')
             ->assertJsonPath('title', 'Slot Unavailable')
             ->assertJsonPath('status', 409);
 
@@ -371,7 +371,7 @@ class RescheduleAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/invalid-state')
+            ->assertJsonPath('type', config('app.url') . '/errors/invalid-state')
             ->assertJsonPath('title', 'Invalid State Transition')
             ->assertJsonPath('status', 422)
             ->assertJsonFragment(['detail' => 'Cannot reschedule a terminal appointment.']);
@@ -396,7 +396,7 @@ class RescheduleAppointmentTest extends TestCase
                 'status',
                 'detail',
             ])
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/invalid-state')
+            ->assertJsonPath('type', config('app.url') . '/errors/invalid-state')
             ->assertJsonPath('title', 'Invalid State Transition')
             ->assertJsonPath('status', 422)
             ->assertJsonFragment(['detail' => 'Cannot reschedule a terminal appointment.']);
@@ -514,7 +514,7 @@ class RescheduleAppointmentTest extends TestCase
             ]);
 
         $response2->assertStatus(409)
-            ->assertJsonPath('type', 'https://api.keyloop.com/errors/slot-unavailable');
+            ->assertJsonPath('type', config('app.url') . '/errors/slot-unavailable');
     }
 
     public function test_missing_required_fields_in_reschedule_request_returns_422(): void

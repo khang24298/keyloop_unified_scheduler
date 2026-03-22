@@ -684,7 +684,7 @@ public function handle(Request $request, Closure $next, ?string $guard = null): 
     }
 
     return response()->json([
-        'type' => 'https://api.keyloop.com/errors/unauthorized',
+        'type' => 'https://api.unified-scheduler.com/errors/unauthorized',
         'title' => 'Unauthorized',
         'status' => 401,
         'detail' => 'Authentication is required to access this resource.',
@@ -719,7 +719,7 @@ public function handle(Request $request, Closure $next, string ...$roles): Respo
 
     if (!$user || !in_array($user->role, $roles, strict: true)) {
         return response()->json([
-            'type' => 'https://api.keyloop.com/errors/forbidden',
+            'type' => 'https://api.unified-scheduler.com/errors/forbidden',
             'title' => 'Forbidden',
             'status' => 403,
             'detail' => 'You do not have permission to access this resource.',
@@ -822,7 +822,7 @@ curl -X GET http://localhost:8000/api/v1/appointments \
 
 # Response:
 # {
-#   "type": "https://api.keyloop.com/errors/unauthorized",
+#   "type": "https://api.unified-scheduler.com/errors/unauthorized",
 #   "title": "Unauthorized",
 #   "status": 401,
 #   "detail": "Authentication is required to access this resource."
@@ -985,7 +985,7 @@ class SanctumAuthenticationTest extends TestCase
 
         $response->assertStatus(401);
         $response->assertJson([
-            'type' => 'https://api.keyloop.com/errors/unauthorized',
+            'type' => 'https://api.unified-scheduler.com/errors/unauthorized',
             'title' => 'Unauthorized',
             'status' => 401,
         ]);
@@ -1020,7 +1020,7 @@ class SanctumAuthenticationTest extends TestCase
 
         $response->assertStatus(403);
         $response->assertJson([
-            'type' => 'https://api.keyloop.com/errors/forbidden',
+            'type' => 'https://api.unified-scheduler.com/errors/forbidden',
             'status' => 403,
         ]);
     }
@@ -1166,7 +1166,7 @@ class SanctumAuthenticationTest extends TestCase
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/unauthorized",
+    "type": "https://api.unified-scheduler.com/errors/unauthorized",
     "title": "Unauthorized",
     "status": 401,
     "detail": "Authentication is required to access this resource."
@@ -1229,7 +1229,7 @@ class SanctumAuthenticationTest extends TestCase
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/forbidden",
+    "type": "https://api.unified-scheduler.com/errors/forbidden",
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to access this resource."

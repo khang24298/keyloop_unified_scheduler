@@ -245,7 +245,7 @@ docker-compose start redis
     // ✅ Custom domain exception
     $exceptions->render(function (\App\Exceptions\SlotUnavailableException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/slot-unavailable',
+            'type'   => 'https://api.unified-scheduler.com/errors/slot-unavailable',
             'title'  => 'Slot Unavailable',
             'status' => 409,
             'detail' => $e->getMessage(),
@@ -255,7 +255,7 @@ docker-compose start redis
     // ✅ Model not found
     $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/not-found',
+            'type'   => 'https://api.unified-scheduler.com/errors/not-found',
             'title'  => 'Not Found',
             'status' => 404,
             'detail' => 'The requested resource was not found.',
@@ -265,7 +265,7 @@ docker-compose start redis
     // ✅ Validation errors
     $exceptions->render(function (\Illuminate\Validation\ValidationException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/validation',
+            'type'   => 'https://api.unified-scheduler.com/errors/validation',
             'title'  => 'Validation Error',
             'status' => 422,
             'detail' => 'The given data was invalid.',
@@ -561,7 +561,7 @@ class User extends Authenticatable
     // ADD: Route not found (404)
     $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/not-found',
+            'type'   => 'https://api.unified-scheduler.com/errors/not-found',
             'title'  => 'Not Found',
             'status' => 404,
             'detail' => 'The requested endpoint was not found.',
@@ -571,7 +571,7 @@ class User extends Authenticatable
     // ADD: Unauthorized (401)
     $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/unauthorized',
+            'type'   => 'https://api.unified-scheduler.com/errors/unauthorized',
             'title'  => 'Unauthorized',
             'status' => 401,
             'detail' => 'Authentication is required to access this resource.',
@@ -581,7 +581,7 @@ class User extends Authenticatable
     // ADD: Forbidden (403)
     $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/forbidden',
+            'type'   => 'https://api.unified-scheduler.com/errors/forbidden',
             'title'  => 'Forbidden',
             'status' => 403,
             'detail' => $e->getMessage() ?: 'You do not have permission to access this resource.',
@@ -591,7 +591,7 @@ class User extends Authenticatable
     // ADD: Method not allowed (405)
     $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException $e) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/method-not-allowed',
+            'type'   => 'https://api.unified-scheduler.com/errors/method-not-allowed',
             'title'  => 'Method Not Allowed',
             'status' => 405,
             'detail' => 'The HTTP method is not allowed for this endpoint.',
@@ -605,7 +605,7 @@ class User extends Authenticatable
             $statusCode = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
 
             $response = [
-                'type'   => "https://api.keyloop.com/errors/http-{$statusCode}",
+                'type'   => "https://api.unified-scheduler.com/errors/http-{$statusCode}",
                 'title'  => 'Internal Server Error',
                 'status' => $statusCode,
                 'detail' => config('app.debug') ? $e->getMessage() : 'An unexpected error occurred.',

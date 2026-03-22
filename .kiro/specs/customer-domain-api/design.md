@@ -671,7 +671,7 @@ Content-Type: application/json
 
 // Response: 422 Unprocessable Entity
 {
-  "type": "https://api.keyloop.com/errors/validation",
+  "type": "https://api.unified-scheduler.com/errors/validation",
   "title": "Validation Error",
   "status": 422,
   "detail": "The given data was invalid.",
@@ -692,7 +692,7 @@ Authorization: Bearer {customer_a_token}
 
 // Response: 403 Forbidden
 {
-  "type": "https://api.keyloop.com/errors/forbidden",
+  "type": "https://api.unified-scheduler.com/errors/forbidden",
   "title": "Forbidden",
   "status": 403,
   "detail": "You do not have permission to access this resource."
@@ -708,7 +708,7 @@ Authorization: Bearer {token}
 
 // Response: 404 Not Found
 {
-  "type": "https://api.keyloop.com/errors/not-found",
+  "type": "https://api.unified-scheduler.com/errors/not-found",
   "title": "Not Found",
   "status": 404,
   "detail": "The requested resource was not found."
@@ -801,7 +801,7 @@ A customer's updated_at timestamp is always greater than or equal to created_at.
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -821,7 +821,7 @@ A customer's updated_at timestamp is always greater than or equal to created_at.
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/not-found",
+    "type": "https://api.unified-scheduler.com/errors/not-found",
     "title": "Not Found",
     "status": 404,
     "detail": "The requested resource was not found."
@@ -838,7 +838,7 @@ A customer's updated_at timestamp is always greater than or equal to created_at.
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/forbidden",
+    "type": "https://api.unified-scheduler.com/errors/forbidden",
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to access this resource."
@@ -855,7 +855,7 @@ A customer's updated_at timestamp is always greater than or equal to created_at.
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/unauthorized",
+    "type": "https://api.unified-scheduler.com/errors/unauthorized",
     "title": "Unauthorized",
     "status": 401,
     "detail": "Authentication is required to access this resource."
@@ -872,7 +872,7 @@ A customer's updated_at timestamp is always greater than or equal to created_at.
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",

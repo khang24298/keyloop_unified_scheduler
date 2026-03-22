@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             );
 
             return response()->json([
-                'type' => 'https://api.keyloop.com/errors/slot-unavailable',
+                'type' => config('app.url') . '/errors/slot-unavailable',
                 'title' => 'Slot Unavailable',
                 'status' => 409,
                 'detail' => $e->getMessage(),
@@ -53,7 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (InvalidArgumentException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/invalid-state',
+                    'type' => config('app.url') . '/errors/invalid-state',
                     'title' => 'Invalid State Transition',
                     'status' => 422,
                     'detail' => $e->getMessage(),
@@ -64,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Model not found
         $exceptions->render(function (ModelNotFoundException $e) {
             return response()->json([
-                'type' => 'https://api.keyloop.com/errors/not-found',
+                'type' => config('app.url') . '/errors/not-found',
                 'title' => 'Not Found',
                 'status' => 404,
                 'detail' => 'The requested resource was not found.',
@@ -74,7 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Validation errors
         $exceptions->render(function (ValidationException $e) {
             return response()->json([
-                'type' => 'https://api.keyloop.com/errors/validation',
+                'type' => config('app.url') . '/errors/validation',
                 'title' => 'Validation Error',
                 'status' => 422,
                 'detail' => 'The given data was invalid.',
@@ -86,7 +86,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (NotFoundHttpException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/not-found',
+                    'type' => config('app.url') . '/errors/not-found',
                     'title' => 'Not Found',
                     'status' => 404,
                     'detail' => 'The requested endpoint was not found.',
@@ -98,7 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/unauthorized',
+                    'type' => config('app.url') . '/errors/unauthorized',
                     'title' => 'Unauthorized',
                     'status' => 401,
                     'detail' => 'Authentication is required to access this resource.',
@@ -110,7 +110,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (UnauthorizedHttpException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/unauthorized',
+                    'type' => config('app.url') . '/errors/unauthorized',
                     'title' => 'Unauthorized',
                     'status' => 401,
                     'detail' => 'Authentication is required to access this resource.',
@@ -122,7 +122,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AccessDeniedHttpException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/forbidden',
+                    'type' => config('app.url') . '/errors/forbidden',
                     'title' => 'Forbidden',
                     'status' => 403,
                     'detail' => $e->getMessage() ?: 'You do not have permission to access this resource.',
@@ -134,7 +134,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (MethodNotAllowedHttpException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'type' => 'https://api.keyloop.com/errors/method-not-allowed',
+                    'type' => config('app.url') . '/errors/method-not-allowed',
                     'title' => 'Method Not Allowed',
                     'status' => 405,
                     'detail' => 'The HTTP method is not allowed for this endpoint.',
@@ -149,7 +149,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $statusCode = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
 
                 $response = [
-                    'type' => "https://api.keyloop.com/errors/http-{$statusCode}",
+                    'type' => config('app.url') . "/errors/http-{$statusCode}",
                     'title' => $statusCode === 500 ? 'Internal Server Error' : 'Error',
                     'status' => $statusCode,
                     'detail' => config('app.debug') ? $e->getMessage() : 'An unexpected error occurred.',

@@ -22,7 +22,7 @@ use Tests\TestCase;
  *
  * RFC 7807 Requirements:
  * - All error responses must include: type, title, status, detail
- * - Type URIs must be valid HTTPS URIs (https://api.keyloop.com/errors/{error-type})
+ * - Type URIs must be valid HTTPS URIs (config('app.url') . '/errors/{error-type})
  * - HTTP status code must match the status field in response body
  * - Validation errors (422) must include an errors field with field-level error map
  * - No stack traces in production (when APP_DEBUG=false)
@@ -168,9 +168,10 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
 
         $json = $response->json();
 
-        // Assert type is a valid HTTPS URI
-        $this->assertStringStartsWith('https://', $json['type'], 'Type must be a valid HTTPS URI');
-        $this->assertStringContainsString('api.keyloop.com/errors/', $json['type'], 'Type URI must follow pattern');
+        // Assert type is a valid URI starting with the configured app URL
+        $appUrl = config('app.url');
+        $this->assertStringStartsWith($appUrl, $json['type'], 'Type must start with configured app URL');
+        $this->assertStringContainsString('/errors/', $json['type'], 'Type URI must follow pattern');
 
         // Assert title is non-empty string
         $this->assertIsString($json['title']);
@@ -225,7 +226,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -240,7 +241,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -260,7 +261,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -279,7 +280,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -300,7 +301,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -321,7 +322,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             404,
-            'https://api.keyloop.com/errors/not-found',
+            config('app.url') . '/errors/not-found',
             'Not Found'
         );
     }
@@ -340,7 +341,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -361,7 +362,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -381,7 +382,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/invalid-state',
+            config('app.url') . '/errors/invalid-state',
             'Invalid State Transition'
         );
     }
@@ -398,7 +399,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/invalid-state',
+            config('app.url') . '/errors/invalid-state',
             'Invalid State Transition'
         );
     }
@@ -413,7 +414,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -435,7 +436,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -457,7 +458,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -478,7 +479,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -501,7 +502,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/validation',
+            config('app.url') . '/errors/validation',
             'Validation Error',
             true
         );
@@ -524,7 +525,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/invalid-state',
+            config('app.url') . '/errors/invalid-state',
             'Invalid State Transition'
         );
     }
@@ -544,7 +545,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             422,
-            'https://api.keyloop.com/errors/invalid-state',
+            config('app.url') . '/errors/invalid-state',
             'Invalid State Transition'
         );
     }
@@ -617,7 +618,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             409,
-            'https://api.keyloop.com/errors/slot-unavailable',
+            config('app.url') . '/errors/slot-unavailable',
             'Slot Unavailable'
         );
     }
@@ -637,7 +638,7 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
         $this->assertRfc7807Format(
             $response,
             409,
-            'https://api.keyloop.com/errors/slot-unavailable',
+            config('app.url') . '/errors/slot-unavailable',
             'Slot Unavailable'
         );
     }
@@ -680,11 +681,11 @@ class AppointmentRfc7807ErrorFormatTest extends TestCase
             $json = $response->json();
 
             $this->assertArrayHasKey('type', $json);
-            $this->assertStringStartsWith('https://api.keyloop.com/errors/', $json['type']);
+            $this->assertStringStartsWith(config('app.url') . '/errors/', $json['type']);
             $this->assertMatchesRegularExpression(
-                '/^https:\/\/api\.keyloop\.com\/errors\/[a-z0-9\-]+$/',
+                '/^' . preg_quote(config('app.url'), '/') . '\/errors\/[a-z0-9\-]+$/',
                 $json['type'],
-                'Type URI must follow pattern: https://api.keyloop.com/errors/{error-type}'
+                'Type URI must follow pattern: ' . config('app.url') . '/errors/{error-type}'
             );
         }
     }

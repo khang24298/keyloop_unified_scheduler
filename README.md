@@ -31,7 +31,7 @@ A RESTful backend API for automotive dealership appointment booking with resourc
 ### 1. Clone and Setup
 
 ```bash
-git clone <repository-url>
+git clone git@github.com:khang24298/keyloop_unified_scheduler.git
 cd keyloop-scheduler
 cp .env.example .env
 ```
@@ -139,49 +139,142 @@ Tests use an in-memory SQLite database for speed. Key test categories:
 
 Interactive API documentation is available via Swagger UI:
 
-http://localhost:8080
+**http://localhost:8080**
 
 The OpenAPI 3.1 specification is located at `docs/openapi.yaml`.
 
-### Authentication
+### Quick Start - Test the API
 
-Most endpoints require authentication. To authenticate:
-
-1. Register a user: `POST /api/v1/auth/register`
-2. Login: `POST /api/v1/auth/login`
-3. Use the returned token in the `Authorization: Bearer {token}` header
-
-### Example API Calls
+#### 1. Health Check (No Auth Required)
 
 ```bash
-# Register a customer
-curl -X POST http://localhost:8000/api/v1/auth/register \
+curl http://localhost:8000/api/v1/health
+```
+
+Expected response:
+
+```json
+{
+    "status": "ok",
+    "db": "ok",
+    "cache": "ok"
+}
+```
+
+#### 2. Register a Customer
+
+```bash
+curl -X POST http://localhost:8000/api/v1/customers \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "John Doe",
-    "email": "john@example.com",
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john.doe@example.com",
+    "phone": "+1-555-0123",
     "password": "password123",
-    "password_confirmation": "password123",
-    "role": "customer"
-  }'
-
-# Get available time slots
-curl -X GET "http://localhost:8000/api/v1/availability/slots?dealership_uuid={uuid}&service_type_uuid={uuid}&date=2026-03-25" \
-  -H "Authorization: Bearer {token}"
-
-# Book an appointment
-curl -X POST http://localhost:8000/api/v1/appointments \
-  -H "Authorization: Bearer {token}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "dealership_uuid": "{uuid}",
-    "service_type_uuid": "{uuid}",
-    "vehicle_uuid": "{uuid}",
-    "scheduled_start": "2026-03-25T10:00:00Z",
-    "scheduled_end": "2026-03-25T11:00:00Z",
-    "notes": "Oil change needed"
+    "password_confirmation": "password123"
   }'
 ```
+
+Save the `uuid` from the response!
+
+#### 3. Login to Get Token
+
+```bash
+curl -X POST http://localhost:8000/api/v1/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john.doe@example.com",
+    "password": "password123"
+  }'
+```
+
+Save the `token` from the response and use it in subsequent requests:
+
+```bash
+export TOKEN="your-token-here"
+```
+
+#### 4. Register a Vehicle
+
+```bash
+curl -X POST http://localhost:8000/api/v1/customers/{customer_uuid}/vehicles \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "vin": "1HGBH41JXMN109186",
+    "make": "Honda",
+    "model": "Civic",
+    "year": 2022,
+    "license_plate": "ABC-1234"
+  }'
+```
+
+#### 5. Check Available Slots
+
+```bash
+# Get dealership and service type UUIDs from seed data first
+curl "http://localhost:8000/api/v1/availability/slots?dealership_uuid={dealership_uuid}&service_type_uuid={service_type_uuid}&date=2026-03-25"
+```
+
+#### 6. Book an Appointment
+
+```bash
+curl -X POST http://localhost:8000/api/v1/appointments \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_uuid": "{customer_uuid}",
+    "vehicle_uuid": "{vehicle_uuid}",
+    "service_type_uuid": "{service_type_uuid}",
+    "technician_uuid": "{technician_uuid}",
+    "service_bay_uuid": "{service_bay_uuid}",
+    "scheduled_start_at": "2026-03-25T09:00:00Z",
+    "notes": "Regular oil change"
+  }'
+```
+
+Note: The `scheduled_end_at` is computed automatically based on service type duration.
+
+#### 7. View Your Appointments
+
+```bash
+curl http://localhost:8000/api/v1/appointments \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Getting UUIDs for Testing
+
+Use the seeded data to get UUIDs:
+
+```bash
+# Enter the app container
+make shell
+
+# Open Tinker
+php artisan tinker
+
+# Get dealership UUIDs
+>>> \App\Models\Dealership::pluck('uuid', 'name');
+
+# Get service type UUIDs
+>>> \App\Models\ServiceType::pluck('uuid', 'name');
+
+# Get technician UUIDs for a dealership
+>>> \App\Models\Technician::where('dealership_id', 1)->pluck('uuid', 'first_name');
+
+# Get service bay UUIDs for a dealership
+>>> \App\Models\ServiceBay::where('dealership_id', 1)->pluck('uuid', 'name');
+```
+
+### Complete API Workflow
+
+For a complete end-to-end example, see the interactive Swagger UI at **http://localhost:8080** where you can:
+
+- Try all endpoints interactively
+- See request/response schemas
+- Authenticate and test with real tokens
+- View all available parameters and examples
 
 ## Project Structure
 
@@ -226,6 +319,49 @@ This application follows a domain-driven service layer architecture:
 - RFC 7807 Problem Details for all errors
 
 See `.kiro/steering/` for detailed architectural guidelines.
+
+## Monitoring & Debugging
+
+### Laravel Pail - Real-Time Log Viewer
+
+Monitor application logs in real-time with color-coded output:
+
+```bash
+# Start Pail (shows all logs)
+php artisan pail
+
+# Filter by log level
+php artisan pail --filter=error      # Errors only
+php artisan pail --filter=warning    # Warnings and above
+
+# Filter by message content
+php artisan pail --message=appointment   # Appointment-related logs
+php artisan pail --message=cache         # Cache operations
+php artisan pail --message=SQL           # Database queries
+
+# Combined filters
+php artisan pail --filter=error --message=appointment
+```
+
+**Common Use Cases:**
+
+```bash
+# Monitor API requests
+php artisan pail --message=request
+
+# Debug appointment booking
+php artisan pail --message=appointment
+
+# Watch for errors
+php artisan pail --filter=error
+
+# Monitor cache performance
+php artisan pail --message=cache
+```
+
+**Pro Tip:** Run Pail in one terminal while testing in another for live debugging!
+
+See [Laravel Pail Guide](docs/LARAVEL_PAIL_GUIDE.md) for complete documentation.
 
 ## Troubleshooting
 

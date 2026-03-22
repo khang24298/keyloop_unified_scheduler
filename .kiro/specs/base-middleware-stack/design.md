@@ -325,7 +325,7 @@ interface RoleAuthorizer
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/forbidden",
+    "type": "https://api.unified-scheduler.com/errors/forbidden",
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to access this resource."
@@ -435,7 +435,7 @@ class ProblemDetails
     public static function tooManyRequests(int $retryAfter): array
     {
         return self::create(
-            type: 'https://api.keyloop.com/errors/too-many-requests',
+            type: 'https://api.unified-scheduler.com/errors/too-many-requests',
             title: 'Too Many Requests',
             status: 429,
             detail: "Rate limit exceeded. Retry after {$retryAfter} seconds."
@@ -448,7 +448,7 @@ class ProblemDetails
     public static function forbidden(): array
     {
         return self::create(
-            type: 'https://api.keyloop.com/errors/forbidden',
+            type: 'https://api.unified-scheduler.com/errors/forbidden',
             title: 'Forbidden',
             status: 403,
             detail: 'You do not have permission to access this resource.'
@@ -461,7 +461,7 @@ class ProblemDetails
     public static function unauthorized(): array
     {
         return self::create(
-            type: 'https://api.keyloop.com/errors/unauthorized',
+            type: 'https://api.unified-scheduler.com/errors/unauthorized',
             title: 'Unauthorized',
             status: 401,
             detail: 'Authentication is required to access this resource.'
@@ -748,7 +748,7 @@ public function handle(Request $request, Closure $next, string ...$roles): Respo
 
     if (!$user || !in_array($user->role, $roles)) {
         return response()->json([
-            'type'   => 'https://api.keyloop.com/errors/forbidden',
+            'type'   => 'https://api.unified-scheduler.com/errors/forbidden',
             'title'  => 'Forbidden',
             'status' => 403,
             'detail' => 'You do not have permission to access this resource.',
@@ -916,7 +916,7 @@ public function test_unauthenticated_rate_limit_60_per_minute()
         'type', 'title', 'status', 'detail'
     ]);
     $response->assertJson([
-        'type' => 'https://api.keyloop.com/errors/too-many-requests',
+        'type' => 'https://api.unified-scheduler.com/errors/too-many-requests',
         'status' => 429,
     ]);
 }
@@ -980,7 +980,7 @@ public function test_customer_cannot_access_service_advisor_route()
 
     $response->assertStatus(403);
     $response->assertJson([
-        'type' => 'https://api.keyloop.com/errors/forbidden',
+        'type' => 'https://api.unified-scheduler.com/errors/forbidden',
         'title' => 'Forbidden',
         'status' => 403,
         'detail' => 'You do not have permission to access this resource.',
@@ -1168,7 +1168,7 @@ X-RateLimit-Limit: 60
 X-RateLimit-Remaining: 0
 
 {
-  "type": "https://api.keyloop.com/errors/too-many-requests",
+  "type": "https://api.unified-scheduler.com/errors/too-many-requests",
   "title": "Too Many Requests",
   "status": 429,
   "detail": "Rate limit exceeded. Retry after 42 seconds."
@@ -1194,7 +1194,7 @@ HTTP/1.1 401 Unauthorized
 Content-Type: application/json
 
 {
-  "type": "https://api.keyloop.com/errors/unauthorized",
+  "type": "https://api.unified-scheduler.com/errors/unauthorized",
   "title": "Unauthorized",
   "status": 401,
   "detail": "Authentication is required to access this resource."
@@ -1220,7 +1220,7 @@ HTTP/1.1 403 Forbidden
 Content-Type: application/json
 
 {
-  "type": "https://api.keyloop.com/errors/forbidden",
+  "type": "https://api.unified-scheduler.com/errors/forbidden",
   "title": "Forbidden",
   "status": 403,
   "detail": "You do not have permission to access this resource."

@@ -42,7 +42,7 @@ Content-Type: application/json
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -60,7 +60,7 @@ Content-Type: application/json
 ✅ **HTTP 422 Response**: Confirmed  
 ✅ **RFC 7807 Problem Details Format**: Confirmed
 
-- `type`: `https://api.keyloop.com/errors/validation`
+- `type`: `https://api.unified-scheduler.com/errors/validation`
 - `title`: `Validation Error`
 - `status`: `422`
 - `detail`: `The given data was invalid.`

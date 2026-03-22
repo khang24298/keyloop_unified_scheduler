@@ -778,7 +778,7 @@ Response 201:
 
 Response 409 (RFC 7807):
 {
-  "type":   "https://api.keyloop.com/errors/slot-unavailable",
+  "type":   "https://api.unified-scheduler.com/errors/slot-unavailable",
   "title":  "Slot Unavailable",
   "status": 409,
   "detail": "No qualified technician available for Oil Change 09:00–10:00 UTC"

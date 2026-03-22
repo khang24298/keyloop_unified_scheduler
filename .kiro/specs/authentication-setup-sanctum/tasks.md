@@ -403,7 +403,7 @@ class SanctumAuthenticationTest extends TestCase
             'detail',
         ]);
         $response->assertJson([
-            'type' => 'https://api.keyloop.com/errors/unauthorized',
+            'type' => 'https://api.unified-scheduler.com/errors/unauthorized',
             'status' => 401,
         ]);
     }
@@ -438,7 +438,7 @@ class SanctumAuthenticationTest extends TestCase
 
         $response->assertStatus(403);
         $response->assertJson([
-            'type' => 'https://api.keyloop.com/errors/forbidden',
+            'type' => 'https://api.unified-scheduler.com/errors/forbidden',
             'status' => 403,
         ]);
     }

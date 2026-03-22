@@ -159,7 +159,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationError"
               example:
-                type: "https://api.keyloop.com/errors/validation"
+                type: "https://api.unified-scheduler.com/errors/validation"
                 title: "Validation Error"
                 status: 422
                 detail: "The given data was invalid."
@@ -328,7 +328,7 @@ paths:
                 duplicate_email:
                   summary: Duplicate email
                   value:
-                    type: "https://api.keyloop.com/errors/validation"
+                    type: "https://api.unified-scheduler.com/errors/validation"
                     title: "Validation Error"
                     status: 422
                     detail: "The given data was invalid."
@@ -337,7 +337,7 @@ paths:
                 password_mismatch:
                   summary: Password confirmation mismatch
                   value:
-                    type: "https://api.keyloop.com/errors/validation"
+                    type: "https://api.unified-scheduler.com/errors/validation"
                     title: "Validation Error"
                     status: 422
                     detail: "The given data was invalid."
@@ -347,7 +347,7 @@ paths:
                 password_too_short:
                   summary: Password too short
                   value:
-                    type: "https://api.keyloop.com/errors/validation"
+                    type: "https://api.unified-scheduler.com/errors/validation"
                     title: "Validation Error"
                     status: 422
                     detail: "The given data was invalid."
@@ -1136,7 +1136,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ForbiddenError"
               example:
-                type: "https://api.keyloop.com/errors/forbidden"
+                type: "https://api.unified-scheduler.com/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Only service advisors and the assigned technician can confirm appointments."
@@ -1150,7 +1150,7 @@ paths:
                 properties:
                   type:
                     type: string
-                    example: "https://api.keyloop.com/errors/not-found"
+                    example: "https://api.unified-scheduler.com/errors/not-found"
                   title:
                     type: string
                     example: "Not Found"
@@ -1280,7 +1280,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ForbiddenError"
               example:
-                type: "https://api.keyloop.com/errors/forbidden"
+                type: "https://api.unified-scheduler.com/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Only service advisors can register technicians."
@@ -1588,7 +1588,7 @@ components:
       properties:
         type:
           type: string
-          example: "https://api.keyloop.com/errors/unauthorized"
+          example: "https://api.unified-scheduler.com/errors/unauthorized"
         title:
           type: string
           example: "Unauthorized"
@@ -1605,7 +1605,7 @@ components:
       properties:
         type:
           type: string
-          example: "https://api.keyloop.com/errors/forbidden"
+          example: "https://api.unified-scheduler.com/errors/forbidden"
         title:
           type: string
           example: "Forbidden"

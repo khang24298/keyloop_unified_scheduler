@@ -214,7 +214,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -228,7 +228,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -242,7 +242,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -256,7 +256,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -272,7 +272,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -288,7 +288,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/unauthorized",
+    "type": "https://api.unified-scheduler.com/errors/unauthorized",
     "title": "Unauthorized",
     "status": 401,
     "detail": "Authentication is required to access this resource."
@@ -299,7 +299,7 @@ curl -X GET "http://localhost:8000/api/v1/customers/$CUSTOMER_UUID" \
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/forbidden",
+    "type": "https://api.unified-scheduler.com/errors/forbidden",
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to access this resource."

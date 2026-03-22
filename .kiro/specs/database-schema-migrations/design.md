@@ -630,7 +630,7 @@ Mixing soft deletes and status fields on the same table creates confusion:
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation-failed",
+    "type": "https://api.unified-scheduler.com/errors/validation-failed",
     "title": "Validation Failed",
     "status": 422,
     "errors": {
@@ -647,7 +647,7 @@ Mixing soft deletes and status fields on the same table creates confusion:
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/validation-failed",
+    "type": "https://api.unified-scheduler.com/errors/validation-failed",
     "title": "Validation Failed",
     "status": 422,
     "errors": {
@@ -664,7 +664,7 @@ Mixing soft deletes and status fields on the same table creates confusion:
 
 ```json
 {
-    "type": "https://api.keyloop.com/errors/not-found",
+    "type": "https://api.unified-scheduler.com/errors/not-found",
     "title": "Resource Not Found",
     "status": 404,
     "detail": "Customer not found."

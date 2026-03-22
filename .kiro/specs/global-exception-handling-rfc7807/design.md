@@ -340,14 +340,14 @@ class ExceptionStatusMap
      * Map exception classes to RFC 7807 type URIs
      */
     public const TYPE_URI_MAP = [
-        \Illuminate\Database\Eloquent\ModelNotFoundException::class => 'https://api.keyloop.com/errors/not-found',
-        \Illuminate\Validation\ValidationException::class => 'https://api.keyloop.com/errors/validation',
-        \App\Exceptions\SlotUnavailableException::class => 'https://api.keyloop.com/errors/slot-unavailable',
-        \App\Exceptions\AppointmentConflictException::class => 'https://api.keyloop.com/errors/appointment-conflict',
-        \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class => 'https://api.keyloop.com/errors/unauthorized',
-        \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class => 'https://api.keyloop.com/errors/forbidden',
-        \Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class => 'https://api.keyloop.com/errors/not-found',
-        \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException::class => 'https://api.keyloop.com/errors/method-not-allowed',
+        \Illuminate\Database\Eloquent\ModelNotFoundException::class => 'https://api.unified-scheduler.com/errors/not-found',
+        \Illuminate\Validation\ValidationException::class => 'https://api.unified-scheduler.com/errors/validation',
+        \App\Exceptions\SlotUnavailableException::class => 'https://api.unified-scheduler.com/errors/slot-unavailable',
+        \App\Exceptions\AppointmentConflictException::class => 'https://api.unified-scheduler.com/errors/appointment-conflict',
+        \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class => 'https://api.unified-scheduler.com/errors/unauthorized',
+        \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class => 'https://api.unified-scheduler.com/errors/forbidden',
+        \Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class => 'https://api.unified-scheduler.com/errors/not-found',
+        \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException::class => 'https://api.unified-scheduler.com/errors/method-not-allowed',
     ];
 
     /**
@@ -514,7 +514,7 @@ function getTypeUri(Throwable $exception): string
     // STEP 3: Generate generic type URI based on status code
     $statusCode = getStatusCode($exception);
 
-    return "https://api.keyloop.com/errors/http-{$statusCode}";
+    return "https://api.unified-scheduler.com/errors/http-{$statusCode}";
 }
 ```
 
@@ -610,7 +610,7 @@ public function __construct(
 - Exception instance created with message
 - Exception can be caught and transformed to RFC 7807
 - Exception maps to 409 Conflict status code
-- Exception has type URI: https://api.keyloop.com/errors/slot-unavailable
+- Exception has type URI: https://api.unified-scheduler.com/errors/slot-unavailable
 
 **Loop Invariants**: N/A
 
@@ -635,7 +635,7 @@ GET /api/v1/appointments/invalid-uuid-12345
 
 // Response (404)
 {
-    "type": "https://api.keyloop.com/errors/not-found",
+    "type": "https://api.unified-scheduler.com/errors/not-found",
     "title": "Not Found",
     "status": 404,
     "detail": "The requested resource was not found."
@@ -666,7 +666,7 @@ POST /api/v1/appointments
 
 // Response (422)
 {
-    "type": "https://api.keyloop.com/errors/validation",
+    "type": "https://api.unified-scheduler.com/errors/validation",
     "title": "Validation Error",
     "status": 422,
     "detail": "The given data was invalid.",
@@ -721,7 +721,7 @@ POST /api/v1/appointments
 
 // Response (409)
 {
-    "type": "https://api.keyloop.com/errors/slot-unavailable",
+    "type": "https://api.unified-scheduler.com/errors/slot-unavailable",
     "title": "Slot Unavailable",
     "status": 409,
     "detail": "The selected service bay is no longer available for the requested time."
@@ -753,7 +753,7 @@ Authorization: Bearer {customer-token}
 
 // Response (403)
 {
-    "type": "https://api.keyloop.com/errors/forbidden",
+    "type": "https://api.unified-scheduler.com/errors/forbidden",
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to access this resource."
@@ -769,7 +769,7 @@ Authorization: Bearer {customer-token}
 
 // APP_DEBUG=false (Production)
 {
-    "type": "https://api.keyloop.com/errors/slot-unavailable",
+    "type": "https://api.unified-scheduler.com/errors/slot-unavailable",
     "title": "Slot Unavailable",
     "status": 409,
     "detail": "The selected service bay is no longer available."
@@ -777,7 +777,7 @@ Authorization: Bearer {customer-token}
 
 // APP_DEBUG=true (Development)
 {
-    "type": "https://api.keyloop.com/errors/slot-unavailable",
+    "type": "https://api.unified-scheduler.com/errors/slot-unavailable",
     "title": "Slot Unavailable",
     "status": 409,
     "detail": "The selected service bay is no longer available.",
@@ -857,7 +857,7 @@ Authorization: Bearer {customer-token}
 **Verification**:
 
 - All type URIs start with https://
-- URIs follow consistent pattern: https://api.keyloop.com/errors/{error-type}
+- URIs follow consistent pattern: https://api.unified-scheduler.com/errors/{error-type}
 - URIs are unique per error type
 
 **Test**: For each exception type, assert type URI matches pattern and is valid.
@@ -873,7 +873,7 @@ Authorization: Bearer {customer-token}
 **Response**:
 
 - Default to 500 Internal Server Error
-- Use generic type URI: https://api.keyloop.com/errors/http-500
+- Use generic type URI: https://api.unified-scheduler.com/errors/http-500
 - Title: "Internal Server Error"
 - Detail: Generic message (no exception details in production)
 
