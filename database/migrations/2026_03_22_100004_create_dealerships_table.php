@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('address', 500)->nullable();
             $table->string('city', 100)->nullable();
             $table->string('phone', 30)->nullable();
-            $table->string('timezone', 50)->default('UTC');
+            $table->string('timezone', 50)->default('UTC+3');
             $table->timestamps();
 
             $table->index('uuid', 'idx_dealerships_uuid');
